@@ -5,7 +5,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"; root=$PWD; which=${1:-ps5}; o=$root/build/$which; mkdir -p "$o"
 [[ $which == ps5 ]] && { tools/sdk.sh; export PS5_PAYLOAD_SDK=$root/.deps/sdk; }
 vendor/veyamux/installer/net.sh "$which" > /dev/null; tools/ffmpeg.sh "$which" > /dev/null; n=$root/vendor/veyamux/.deps/net/$which; f=$root/.deps/ffmpeg/$which
-if [[ $which == ps5 ]]; then tools/app.sh; app=build/app/PPSA98960; else app=$o/app; mkdir -p "$app/sce_sys"; cp app/sce_sys/param.json "$app/sce_sys/"; echo "stands in for the program" > "$app/eboot.bin"; fi
+if [[ $which == ps5 ]]; then tools/app.sh; app=build/app/PPSA98960; else app=$o/app; mkdir -p "$app/sce_sys"; cp app/sce_sys/* "$app/sce_sys/"; echo "stands in for the program" > "$app/eboot.bin"; fi
 python3 tools/embed.py "$o"; python3 tools/embed.py "$o" app "$app"
 inc=(-I"$n/include" -I"$f/include" -DCURL_STATICLIB -Wall -Wno-deprecated-declarations); pids=(); objects=()
 bg() { "$@" & pids+=($!); }; wait_all() { local p; for p in "${pids[@]}"; do wait "$p"; done; pids=(); }

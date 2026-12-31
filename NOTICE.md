@@ -13,6 +13,7 @@ yTUNE5 is GPL-3.0-or-later (`LICENSE`). Parts of it come from other projects, an
 | `app/ps5.cpp`: how the picture, the controller and the keyboard are called | [JuiceBox for PS5](https://github.com/kazunull/JuiceBox) by kazunull (GPL-3.0). The picture's layout in memory is from the PS5 port of [SDL2](https://github.com/ps5-payload-dev/SDL) (zlib licence) | GPL-3.0-or-later |
 | In the app: its start code, `sce_module/libc.prx`, and the tool that packs it | [ps5-native-app-boilerplate](https://github.com/BlackBearRevived/ps5-native-app-boilerplate) by BlackBearReloaded at 1b8dc01 | GPL-3.0-or-later |
 | `vendor/stb/` | [stb_image and stb_truetype](https://github.com/nothings/stb) by Sean Barrett | MIT or public domain |
+| `tools/dashboard/archivo-black.woff2`, and the letters on the icon and the background | [Archivo Black](https://github.com/Omnibus-Type/ArchivoBlack) by Omnibus-Type | OFL-1.1 (`OFL-Archivo-Black.txt`) |
 | `vendor/figtree/` | [Figtree](https://github.com/erikdkennedy/figtree) by Erik Kennedy | OFL-1.1 (`OFL-Figtree.txt`) |
 | `vendor/qrcodegen/` | [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki | MIT |
 | `vendor/veyamux/external/tinygltf/json.hpp` | [JSON for Modern C++](https://github.com/nlohmann/json) by Niels Lohmann | MIT |

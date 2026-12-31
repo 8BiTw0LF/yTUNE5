@@ -2,6 +2,7 @@
 // The tile and the message with a button are done as in YT Music for PS5 (fynnnnnnn/homebrew, GPL-3.0), after miami-ytradio and BrowserPS5.
 #include "console.h"
 #include "words.h"
+#include "game.h"
 
 #include <cstdio>
 #include <cstring>
@@ -75,8 +76,8 @@ static std::string get(const std::string &file) { std::ifstream f(file, std::ios
 static bool put(const std::string &file, const std::string &what) { std::ofstream f(file, std::ios::binary); f << what; return bool(f.flush()); }
 static bool said(const char *what, int rc, std::string &why) { logLine("console: %s: %08x", what, unsigned(rc)); if (rc) { char t[96]; std::snprintf(t, sizeof(t), "%s: %08x", what, unsigned(rc)); why = t; } return rc == 0; }
 bool addTile(int port, std::string &why) {
-    std::lock_guard l(work); unlink(kNo); if (tile() && get(std::string(kPlace) + "/param.json") == about(port) && get(std::string(kPlace) + "/icon0.png") == icon) return true;
-    mkdir("/user/app/YTNE00005", 0755); mkdir(kPlace, 0755); if (!put(std::string(kPlace) + "/param.json", about(port)) || !put(std::string(kPlace) + "/icon0.png", icon)) { why = "cannot write to /user/app"; return false; }
+    std::lock_guard l(work); unlink(kNo); if (tile() && get(std::string(kPlace) + "/param.json") == about(port) && get(std::string(kPlace) + "/icon0.png") == icon) { game::pictures(kPlace); return true; }
+    mkdir("/user/app/YTNE00005", 0755); mkdir(kPlace, 0755); if (!put(std::string(kPlace) + "/param.json", about(port)) || !put(std::string(kPlace) + "/icon0.png", icon) || !game::pictures(kPlace)) { why = "cannot write to /user/app"; return false; }
     if (!said("sceAppInstUtilInitialize", sceAppInstUtilInitialize(), why)) return false;
     const int rc = one() ? one()(kId, "/user/app/", nullptr) : sceAppInstUtilAppInstallAll(nullptr); sceAppInstUtilTerminate(); return said(one() ? "sceAppInstUtilAppInstallTitleDir" : "sceAppInstUtilAppInstallAll", rc, why) && put(kMark, "1");
 }

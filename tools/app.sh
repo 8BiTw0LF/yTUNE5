@@ -18,4 +18,4 @@ libs=("$o/libSceCommonDialog.so"); for l in kernel SceLibcInternal SceSystemServ
 stubs=(); for l in "${libs[@]}"; do stubs+=(--stub "$l"); done; tool=$kit/build/host/ps5-native-tool
 "$tool" link --in "$o/app-pie.elf" --out "$o/app.elf" "${stubs[@]}" --module-sdk 0x02000009 --companion-sdk 0x08050001 --file-name eboot.elf > /dev/null
 "$tool" self --sign --in "$o/app.elf" --out "$out/eboot.bin" --magic 0x1D3D154F > /dev/null; "$tool" self --inspect --file "$out/eboot.bin" > /dev/null
-cp "$kit/runtime/libc.prx" "$out/sce_module/"; cp "$root/app/sce_sys/param.json" "$root/web/icon.png" "$out/sce_sys/"; mv "$out/sce_sys/icon.png" "$out/sce_sys/icon0.png"; cp "$root"/vendor/figtree/figtree-{500,600}.ttf "$out/fonts/"
+cp "$kit/runtime/libc.prx" "$out/sce_module/"; cp "$root/app/sce_sys/param.json" "$root"/app/sce_sys/pic{0,1}.dds "$root/web/icon.png" "$out/sce_sys/"; mv "$out/sce_sys/icon.png" "$out/sce_sys/icon0.png"; cp "$root"/vendor/figtree/figtree-{500,600}.ttf "$out/fonts/"
