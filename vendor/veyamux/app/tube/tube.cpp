@@ -25,7 +25,7 @@ namespace vey {
 using J = nlohmann::json;
 namespace {
 enum { Tv, Vision, OldTv, Web, Phone };
-constexpr const char *kTongues[8] = { "en", "da", "de", "es", "fr", "sv", "nb", "ru" };
+constexpr const char *kTongues[] = { "en", "da", "de", "es", "fr", "sv", "nb", "ru", "it", "nl", "pt-PT", "pt", "fi", "pl", "cs", "hu", "ro", "tr", "el", "ja", "ko", "zh-CN", "zh-TW", "th", "vi", "id", "ar" };      // (yTUNE5: the order of its src/words.h)
 std::string root() {
 #if defined(PS5_HOST_REFERENCE)
     if (const char *t = std::getenv("VEYAMUX_TUBE")) return t;

@@ -363,7 +363,7 @@
   var me = Math.random().toString(36).slice(2, 6);
   S.onLog = function (line) { ask('/api/log', { text: '[' + me + '] ' + line }).catch(function () {}); };
 
-  ask('/api/about').then(function (a) { if (a.language === 1) { S.nowText = 'Afspilles nu'; S.queueText = 'K\u00f8'; S.shuffleText = 'Bland'; S.beginText = '\u00c5bn appen ' + NAME + ' for at begynde'; S.awayText = 'YouTube svarer ikke'; } }).catch(function () {});
+  ask('/api/about').then(function (a) { var w = a.card || {}; S.nowText = w.now; S.queueText = w.queue; S.shuffleText = w.shuffle; S.beginText = w.begin; S.awayText = w.away; }).catch(function () {});
 
   function takePlayer(media) {
     if (!media || typeof media.PlayMediaUri !== 'function') return false;

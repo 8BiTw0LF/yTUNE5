@@ -4,7 +4,7 @@
 #include <string>
 
 namespace music::console {
-int language();                                        // VeyAmux' order: en, da, de, es, fr, sv, nb, ru
+int language();                                        // the place in speak::kTongues of what the console is set to; 0, English, for what we do not have
 void say(const std::string &text);                     // a short message in the corner
 bool offer(const std::string &title, const std::string &text, int port);       // the same with a button that opens the app beside a game
 bool openPage(const std::string &url);

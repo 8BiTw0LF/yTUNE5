@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "music.h"
+#include "words.h"
 
 #include <algorithm>
 #include <chrono>
@@ -120,7 +121,6 @@ std::string musicRoot() {
     return "https://music.youtube.com";
 }
 double clockNow() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-constexpr const char *kTongues[8] = { "en", "da", "de", "es", "fr", "sv", "no", "ru" };
 }  // namespace
 
 // ---- what the answers say
@@ -173,23 +173,23 @@ void Service::begin(const std::string &folder, int language) {
     { std::lock_guard l(m_); folder_ = folder; } language_ = language; mkdir(folder.c_str(), 0777); mkdir((folder + "/pictures").c_str(), 0777); load();
 }
 bool Service::signedIn() { std::lock_guard l(m_); return !refresh_.empty(); }
-Service::Account Service::account() { std::lock_guard l(m_); Account a; a.in = !refresh_.empty(); a.busy = view_.busy && !a.in && view_.code.empty(); a.code = view_.code; a.address = view_.address; if (!a.in && view_.message && !a.busy && (view_.message == &vey::tr::tubeAway || view_.message == &vey::tr::mediaFailed)) a.message = view_.message->in[language_]; return a; }
+Service::Account Service::account() { std::lock_guard l(m_); Account a; a.in = !refresh_.empty(); a.busy = view_.busy && !a.in && view_.code.empty(); a.code = view_.code; a.address = view_.address; if (!a.in && view_.message && !a.busy && (view_.message == &vey::tr::tubeAway || view_.message == &vey::tr::mediaFailed)) a.message = speak::say(view_.message == &vey::tr::tubeAway ? "ytAway" : "signFailed"); return a; }
 
 std::string Service::remix(const char *what, const std::string &fields, int &status) {
     static const char *const agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
     net::Request r; r.url = musicRoot() + "/youtubei/v1/" + what + "?prettyPrint=false"; r.post = true; r.seconds = 15; r.stop = &quit_;
     r.headers = { "Content-Type: application/json", std::string("User-Agent: ") + agent, "Origin: https://music.youtube.com", "Referer: https://music.youtube.com/", "Cookie: SOCS=CAI" };
-    r.body = std::string("{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"1.20260114.01.00\",\"hl\":\"") + kTongues[language_ & 7] + "\"}}," + fields + "}";
+    r.body = std::string("{\"context\":{\"client\":{\"clientName\":\"WEB_REMIX\",\"clientVersion\":\"1.20260114.01.00\",\"hl\":\"") + speak::tongue().youtube + "\"}}," + fields + "}";
     const net::Reply a = net::fetch(r); status = a.status; if (!a.ok()) logLine("music: %s: %d", what, a.status); return a.ok() ? a.body : std::string();
 }
 
 std::vector<Shelf> Service::home() {
-    std::vector<Shelf> out; int status = 0; const bool da = language_ == 1; const auto add = [&](std::vector<Shelf> more, size_t most) { for (Shelf &s : more) { if (out.size() >= most) return; if (s.title.empty()) s.title = da ? "Til dig" : "For you"; if (std::none_of(out.begin(), out.end(), [&](const Shelf &o) { return o.title == s.title; })) out.push_back(std::move(s)); } };
+    std::vector<Shelf> out; int status = 0; const auto add = [&](std::vector<Shelf> more, size_t most) { for (Shelf &s : more) { if (out.size() >= most) return; if (s.title.empty()) s.title = speak::say("forYou"); if (std::none_of(out.begin(), out.end(), [&](const Shelf &o) { return o.title == s.title; })) out.push_back(std::move(s)); } };
     if (signedIn()) {
-        Shelf mine; mine.id = "lists"; mine.title = da ? "Dine playlister" : "Your playlists"; mine.tiles.push_back({ "list", "LM", da ? "Sange du synes om" : "Liked songs", "", "", "" });
+        Shelf mine; mine.id = "lists"; mine.title = speak::say("yourLists"); mine.tiles.push_back({ "list", "LM", speak::say("liked"), "", "", "" });
         for (Shelf &s : read::shelves(tv("\"browseId\":\"FEmusic_liked_playlists\"", status))) for (Tile &t : s.tiles) if (t.kind == "list" && t.id != "LM" && t.id != "WL") mine.tiles.push_back(std::move(t));
         out.push_back(std::move(mine));
-        Shelf albums; albums.id = "albums"; albums.title = da ? "Dine album" : "Your albums"; for (Shelf &s : read::shelves(tv("\"browseId\":\"FEmusic_liked_albums\"", status))) for (Tile &t : s.tiles) if (t.kind != "song" && t.kind != "artist") albums.tiles.push_back(std::move(t));
+        Shelf albums; albums.id = "albums"; albums.title = speak::say("yourAlbums"); for (Shelf &s : read::shelves(tv("\"browseId\":\"FEmusic_liked_albums\"", status))) for (Tile &t : s.tiles) if (t.kind != "song" && t.kind != "artist") albums.tiles.push_back(std::move(t));
         if (!albums.tiles.empty()) out.push_back(std::move(albums));
         add(read::shelves(tv("\"browseId\":\"FEtopics_music\"", status)), 12);
     }
@@ -224,7 +224,7 @@ List Service::list(const std::string &id, const std::function<bool(const List &)
     };
     const bool ok = id == "LM" ? in && through(true) : through(false) || (in && !album && through(true));
     if (!ok && starts(id, "RD")) { l.songs = read::radio(remix("next", "\"playlistId\":" + text(id) + ",\"params\":\"wAEB\",\"isAudioOnly\":true", status), ""); l.ok = l.whole = !l.songs.empty(); }
-    if (id == "LM") { if (l.title.empty()) l.title = language_ == 1 ? "Sange du synes om" : "Liked songs"; std::lock_guard g(likedM_); if (l.whole) liked_.clear(); for (const Song &s : l.songs) liked_.insert(s.id); }
+    if (id == "LM") { if (l.title.empty()) l.title = speak::say("liked"); std::lock_guard g(likedM_); if (l.whole) liked_.clear(); for (const Song &s : l.songs) liked_.insert(s.id); }
     logLine("music: a list with %zu songs%s", l.songs.size(), l.whole ? "" : l.ok ? ", not whole" : ", failed"); return l;
 }
 std::vector<Song> Service::radio(const std::string &id) {
@@ -243,7 +243,7 @@ bool Service::saved(const std::string &id) { std::lock_guard g(likedM_); return 
 void Service::broke(int voice) { if (voice < 0 || voice > 4) return; std::lock_guard l(m_); shut_[voice] = clockNow() + 600; logLine("music: %s's sound stopped coming", kVoices[voice].tag); }
 
 Sound Service::sound(const std::string &id, double from) {
-    Sound out; out.why = vey::tr::tubeCannot.in[language_]; if (!isSong(id)) return out;
+    Sound out; out.why = speak::say("ytCannot"); if (!isSong(id)) return out;
     bool in; int last; { std::lock_guard l(m_); in = !refresh_.empty(); last = lastVoice_; } net::Line lines[2], file; lines[1].cookies = true; Sound spare; std::vector<int> failed; std::string reason;
     // Yes to a question is not yes to its sound: a voice counts only when the first of it comes
     const auto comes = [&](const std::string &url, const std::vector<std::string> &as, int64_t start, int64_t count) { net::Request r; r.url = url; r.headers = as; r.headers.push_back("Range: bytes=" + std::to_string(start) + "-" + std::to_string(start + count - 1)); r.stop = &quit_; r.line = &file; r.seconds = 10; const int s = net::fetch(r).status; return s == 206 || s == 200; };
@@ -258,11 +258,11 @@ Sound Service::sound(const std::string &id, double from) {
         std::string stamp; if ((known.stamp >= 10000 && known.stamp <= 99999) || (voice == Tv && known.stamp >= 10000000)) stamp = ",\"signatureTimestamp\":" + std::to_string(known.stamp);
         const std::string fields = "\"playbackContext\":{\"contentPlaybackContext\":{\"html5Preference\":\"HTML5_PREF_WANTS\",\"lactMilliseconds\":60000" + stamp + "},\"devicePlaybackCapabilities\":{\"supportsVp9Encoding\":true,\"supportXhr\":" + (voice == Tv || voice == OldTv ? "false" : "true") + "}},\"videoId\":" + text(id);
         int status = 0; const vey::tube::Answer a = vey::tube::understand(ask(voice, "player", fields, status, mine, 12, known.visitor, &lines[mine]));
-        if (status == 0) { out.why = vey::tr::tubeAway.in[language_]; continue; }
+        if (status == 0) { out.why = speak::say("ytAway"); continue; }
         if (!a.visitor.empty()) { std::lock_guard l(m_); if (known_[mine].visitor.empty()) known_[mine].visitor = a.visitor; }
         if (a.status != "OK") {
             logLine("music: as %s: %s", kVoices[voice].tag, a.status.c_str()); if (!a.reason.empty()) reason = a.reason;
-            if (a.status == "LOGIN_REQUIRED" || a.status == "AGE_CHECK_REQUIRED" || a.status == "AGE_VERIFICATION_REQUIRED" || a.status == "CONTENT_CHECK_REQUIRED") { if (in && !mine) continue; if (!in) out.why = vey::tr::tubeSignInVideo.in[language_]; stop = true; }      // (YouTube wants to know who is listening: that is for the user to answer)
+            if (a.status == "LOGIN_REQUIRED" || a.status == "AGE_CHECK_REQUIRED" || a.status == "AGE_VERIFICATION_REQUIRED" || a.status == "CONTENT_CHECK_REQUIRED") { if (in && !mine) continue; if (!in) out.why = speak::say("ytSignIn"); stop = true; }      // (YouTube wants to know who is listening: that is for the user to answer)
             continue;
         }
         if (a.id != id) continue;
@@ -282,7 +282,7 @@ Sound Service::sound(const std::string &id, double from) {
             auto pieces = std::make_shared<vey::sabr::Pieces>(t, true); std::string no;
             if (pieces->begin(std::max(0., from), no)) { s.stream = pieces; s.kind = any->kind + " in pieces"; if (!pieces->unsure()) return done(s, voice); if (!spare.stream || spare.kind == "in parts") { s.voice = voice; spare = s; } continue; }
         } else if (!best) { logLine("music: as %s: nothing to play in %zu formats", kVoices[voice].tag, a.formats.size()); continue; }
-        logLine("music: %s's sound does not come; another way is tried", kVoices[voice].tag); out.why = vey::tr::tubeRefused.in[language_]; failed.push_back(voice);
+        logLine("music: %s's sound does not come; another way is tried", kVoices[voice].tag); out.why = speak::say("ytRefused"); failed.push_back(voice);
     }
     if (spare.stream) return done(spare, spare.voice);
     if (!reason.empty()) out.why += " " + reason;
