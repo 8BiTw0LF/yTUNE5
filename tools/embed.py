@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Files that become part of the program: embed.py OUT [cave|worker]. Written only when they changed."""
+import pathlib, re, subprocess, sys
+root = pathlib.Path(__file__).resolve().parent.parent; out = pathlib.Path(sys.argv[1]); what = sys.argv[2] if len(sys.argv) > 2 else ''
+def put(name, text):
+    p = out/name
+    if not p.exists() or p.read_text() != text: p.write_text(text)
+def numbers(b): return ',\n'.join(','.join(map(str, b[i:i+40])) for i in range(0, len(b), 40))
+if what == 'cave':
+    code = (out/'cave.bin').read_bytes(); at = {}
+    for l in subprocess.check_output(['nm', str(out/'cave.elf')], text=True).splitlines():
+        p = l.split()
+        if len(p) == 3 and p[2].startswith('sp_'): at[p[2]] = int(p[0], 16)
+    assert len(at) == 4 and len(code) < 0x4000
+    put('cave_embed.h', ''.join(f'#define CAVE_{k.upper()} 0x{v:x}u\n' for k, v in at.items())+'static const unsigned char cave_bin[] = {'+numbers(code)+'};\n')
+    js = (root/'card/js/card.js').read_bytes()+b'\0'; room = int(re.search(r'#define SCRIPT_CAP (0x[0-9a-f]+)u', (root/'card/hook.c').read_text()).group(1), 16); assert len(js) < room
+    put('script_embed.h', 'static const unsigned char card_js[] = {'+numbers(js)+'};\n')
+elif what == 'worker':
+    b = (out/'worker.elf').read_bytes(); put('worker_blob.c', '__attribute__((aligned(16))) const unsigned char worker_blob[] = {'+numbers(b)+f'}};\nconst unsigned int worker_blob_size = {len(b)};\n')
+else:
+    text = lambda name, space, b: f'#include <string>\nnamespace {space} {{ extern const std::string {name}; static const unsigned char data[] = {{{numbers(b)}}}; const std::string {name}(reinterpret_cast<const char *>(data), sizeof(data)); }}\n'
+    put('page.gen.cpp', text('kPage', 'music', (root/'web/index.html').read_bytes())); put('icon.gen.cpp', text('icon', 'music::console', (root/'web/icon.png').read_bytes()))
+    ca = (root/'vendor/veyamux/installer/cacert.pem').read_bytes(); put('ca.gen.c', 'extern const unsigned char kCertificates[]; extern const unsigned long kCertificatesSize;\nconst unsigned char kCertificates[] = {'+numbers(ca)+f'}};\nconst unsigned long kCertificatesSize = {len(ca)};\n')

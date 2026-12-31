@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What is asked of the console itself. On a PC (tests) these only write to the log.
+#pragma once
+#include <string>
+
+namespace music::console {
+int language();                                        // VeyAmux' order: en, da, de, es, fr, sv, nb, ru
+void say(const std::string &text);                     // a short message in the corner
+bool offer(const std::string &title, const std::string &text, int port);       // the same with a button that opens the app beside a game
+bool openPage(const std::string &url);
+// the app's own tile on the home screen: a folder in /user/app that opens this console's own page
+bool tile();                                           // is it there?
+bool tileTakesAll();                                   // this firmware can only add every folder in /user/app at once
+bool addTile(int port, std::string &why); bool removeTile(std::string &why);
+extern const std::string icon;                         // icon.gen.cpp
+}

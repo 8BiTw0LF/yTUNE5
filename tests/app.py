@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""The program as the page and the card use it, against the made-up YouTube: app.py http://127.0.0.1:8960 YOUTUBE.LOG DATA"""
+import http.client, json, pathlib, sys, time, urllib.error, urllib.request
+base, log, data = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]); failed = 0
+def ask(p, body=None, head={'X-Music': '1'}):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(base+p, json.dumps(body).encode() if body is not None else None, head), timeout=40) as r: b = r.read(); return json.loads(b) if 'json' in r.headers['Content-Type'] else b
+    except urllib.error.HTTPError as e: return e.code
+def ok(what, yes, more=''):
+    global failed; print(('ok   ' if yes else 'FAIL ')+what, '' if yes else more, flush=True); failed += not yes
+def until(f, seconds=15):
+    end = time.time()+seconds
+    while time.time() < end:
+        n = ask('/api/now')
+        if f(n): return n
+        time.sleep(.05)
+    return n
+do = lambda what, value=0, id='': ask('/api/do', {'what': what, 'value': value, 'id': id})
+sid = lambda n: n['song']['id'] if n.get('song') else None
+
+ok('the page', b'yTUNE5' in ask('/', head={})); ok('the icon', ask('/icon.png', head={})[:4] == b'\x89PNG')
+ok("another site's page gets nothing", ask('/api/now', head={}) == 403); ok('nor a name that leads here', ask('/api/about', head={'X-Music': '1', 'Host': 'evil.example'}) == 401)
+n = ask('/api/now'); ok('nothing plays at first', not n['any'] and not n['active'])
+h = ask('/api/home'); titles = [s['title'] for s in h['shelves']]; ok('home without an account', titles == ['Quick picks', 'New releases', 'Later'] and not h['in'], titles)
+ok("people's own videos stay out", [t['title'] for t in h['shelves'][0]['tiles']] == ['A single']); kinds = {t['title']: t for t in h['shelves'][1]['tiles']}; ok('album, list and artist', [kinds[k]['kind'] for k in ('The record', 'Hits', 'Somebody')] == ['album', 'list', 'artist'] and kinds['Hits']['id'] == 'PLpublic'); ok('large covers', kinds['Hits']['picture'].endswith('=w544-h544-l90-rj'), kinds['Hits'])
+l = ask('/api/list?id=PLpublic&n=30&all=1'); ok('a long list is whole', l['whole'] and l['total'] == 131 and len(l['songs']) == 30 and l['title'] == 'Hits', l['total']); ok('a song in it', l['songs'][2] == {'id': 'song0000002', 'title': 'Song 2', 'artist': 'An artist', 'length': '3:07', 'picture': 'https://lh3.googleusercontent.com/Song 2=w544-h544-l90-rj'}, l['songs'][2])
+a = ask('/api/list?id=MPREalbum1'); ok('an album has its artist and cover', a['total'] == 3 and a['songs'][1]['artist'] == 'The band' and 'record=' in a['songs'][1]['picture'], a)
+ok('a list that is not there', ask('/api/list?id=PLnothing') == 502); ok('an id that is none', ask('/api/list?id=../../x') == 502)
+s = ask('/api/search?q=blue%20%C3%A6'); ok('search', s['shelves'][0]['tiles'][0]['title'] == 'Found blue æ', s); ok('nothing found', ask('/api/search?q=nothing')['shelves'] == [])
+
+ok('a list plays from its third song', ask('/api/play', {'list': 'PLpublic', 'index': 2, 'id': 'song0000002'}) == {'ok': True}); n = until(lambda n: n['at'] > 300); ok('it is heard', sid(n) == 'song0000002' and n['index'] == 2 and n['total'] == 131 and n['list'] == 'PLpublic' and n['name'] == 'Hits' and n['active'], n); ok('its length is the real one', abs(n['length']-24000) < 100, n['length'])
+do('next'); n = until(lambda n: sid(n) == 'song0000003' and n['at'] > 200); ok('next', sid(n) == 'song0000003'); do('prev'); n = until(lambda n: sid(n) == 'song0000002' and n['at'] > 100); ok('previous', sid(n) == 'song0000002')
+do('seek', 15000); n = until(lambda n: n['at'] > 15200 and not n['looking']); ok('seeking', 15000 < n['at'] < 17500, n['at']); do('pause'); a = ask('/api/now'); time.sleep(.6); b = ask('/api/now'); ok('paused stays where it is', b['paused'] and a['at'] == b['at'] and b['active'], (a['at'], b['at']))
+do('toggle'); n = until(lambda n: n['at'] > b['at']+200); ok('and goes on there', not n['paused'] and b['at'] < n['at'] < b['at']+4000, (b['at'], n['at'])); do('prev'); n = until(lambda n: n['at'] < 3000); ok('previous late in a song starts it over', sid(n) == 'song0000002')
+do('seek', 22500); n = until(lambda n: sid(n) == 'song0000003', 20); ok('the next one follows by itself', sid(n) == 'song0000003' and not n['paused'], n); do('repeat', 1); do('seek', 23000); time.sleep(2.2); n = ask('/api/now'); ok('repeat one', sid(n) == 'song0000003', n); do('repeat', 0)
+do('shuffle', 1); n = ask('/api/now'); q = ask('/api/queue?n=500'); ids = [x['id'] for x in q['songs']]; ok('shuffle keeps what plays and all songs', sid(n) == 'song0000003' and ids[0] == 'song0000003' and len(set(ids)) == 131 and ids != sorted(ids), ids[:5]); do('shuffle', 0); n = ask('/api/now'); ok('and back in order', n['index'] == 3 and [x['id'] for x in ask('/api/queue?n=3')['songs']] == ['song0000000', 'song0000001', 'song0000002'], n)
+song = {'id': 'found000001', 'title': 'Found', 'artist': 'Me'}; ask('/api/song', {**song, 'where': 'next'}); q = ask('/api/queue?from=3&n=3'); ok('play next', [x['id'] for x in q['songs']] == ['song0000003', 'found000001', 'song0000004'], q); do('jump', 4, 'found000001'); n = until(lambda n: sid(n) == 'found000001' and n['at'] > 100); ok('jumping', n['index'] == 4); do('remove', 99, 'found000001'); n = ask('/api/now'); ok('removing what plays goes on with the next', sid(n) == 'song0000004' and n['total'] == 131, n); ok('removing what is not there', do('remove', 3, 'nosuchsong1') == 400)
+do('volume', 40); ok('volume', ask('/api/now')['volume'] == 40); do('volume', 100)
+
+ask('/api/song', {**song, 'where': 'now'}); n = until(lambda n: n['total'] > 1); ok('one song goes on with songs like it', sid(n) == 'found000001' and n['total'] == 6 and ask('/api/queue?from=1&n=1')['songs'][0]['artist'] == 'A friend', n)
+ask('/api/play', {'list': 'PLparts', 'index': 0}); n = until(lambda n: n['at'] > 500, 25); ok('sound in pieces (SABR)', sid(n) == 'pieces00001', n); do('seek', 12000); n = until(lambda n: n['at'] > 12300, 25); ok('seeking in pieces', 12000 < n['at'] < 15000 and not n['error'], n); do('pause'); time.sleep(.2); do('play'); n = until(lambda n: n['at'] > 13500, 20); ok('pausing in pieces', sid(n) == 'pieces00001' and not n['error'], n)
+do('next'); n = until(lambda n: sid(n) == 'parts000001' and n['at'] > 500, 30); ok('sound in parts (HLS)', sid(n) == 'parts000001' and not n['paused'], n); do('seek', 10000); n = until(lambda n: n['at'] > 10300, 25); ok('seeking in parts', 10000 <= n['at'] < 13500, n)
+do('next'); n = until(lambda n: sid(n) != 'gone0000001' and n['at'] > 100, 40); ok('a song that is gone is skipped, with a word about it', sid(n) == 'half0000001' and 'unavailable' in n['error'], n)
+ask('/api/signin', {}); a = {}
+for _ in range(100):
+    a = ask('/api/about')
+    if a['code']: break
+    time.sleep(.1)
+ok('a code to sign in with', a['code'] == 'ABC-DEF-GHI' and a['where'] == 'www.youtube.com/activate' and a['codeQr'].startswith('<svg'), a)
+for _ in range(100):
+    a = ask('/api/about')
+    if a['in']: break
+    time.sleep(.1)
+ok('signed in', a['in']); h = ask('/api/home'); titles = [s['title'] for s in h['shelves']]; ok('the own lists come first', titles[:2] == ['Your playlists', 'Your albums'] and [t['id'] for t in h['shelves'][0]['tiles']] == ['LM', 'PLown'] and h['shelves'][1]['tiles'][0]['kind'] == 'album', h['shelves'][:2])
+l = ask('/api/list?id=LM'); ok('liked songs', l['total'] == 4 and l['songs'][0]['artist'] == 'A singer' and ask('/api/liked?ids=song0000300,song0000001') == {'song0000300': True, 'song0000001': False}, l); ok('a private list', ask('/api/list?id=PLown')['title'] == 'My own')
+ok('like', ask('/api/like', {'id': 'song0000001', 'on': True}) == {'ok': True} and ask('/api/liked?ids=song0000001') == {'song0000001': True}); ok('the key is only readable for its owner', (data/'youtube/account.json').stat().st_mode & 0o77 == 0)
+seen = log.read_text(); ok('no key goes where it does not belong', 'BAD' not in seen); ok('nothing that is not known', 'nothing at' not in seen, [x for x in seen.splitlines() if 'nothing at' in x][:3]); own = (data/'log.txt').read_text(); ok('no key in the log', 'ACCESS' not in own and 'REFRESH' not in own and 'ABC-DEF' not in own)
+print('FAILED' if failed else 'all well', failed); sys.exit(bool(failed))
