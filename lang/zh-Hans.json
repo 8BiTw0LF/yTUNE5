@@ -79,5 +79,10 @@
 "back": "返回",
 "playPause": "播放 / 暂停",
 "pages": "页面",
-"noLike": "登录后即可标记喜欢的歌曲"
+"noLike": "登录后即可标记喜欢的歌曲",
+"game": "“游戏”中的应用",
+"gameText": "将 yTUNE5 作为独立应用添加到“游戏”中，专为手柄设计。需要 ShadowMountPlus 或其他能显示 /data/homebrew 中应用的工具。打开它会关闭正在运行的游戏。",
+"gameOn": "应用位于 /data/homebrew，稍后会出现在“游戏”中。",
+"gameAdd": "添加应用",
+"gameGone": "移除应用"
 }

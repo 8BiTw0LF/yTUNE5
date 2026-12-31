@@ -9,6 +9,7 @@ void say(const std::string &text);                     // a short message in the
 bool offer(const std::string &title, const std::string &text, int port);       // the same with a button that opens the app beside a game
 bool openPage(const std::string &url);
 // the app's own tile, under Media on the home screen: a folder in /user/app that opens this console's own page
+bool uninstall(const char *id, std::string &why);       // takes a title off the home screen
 bool tile();                                           // is it there?
 bool tileTakesAll();                                   // this firmware can only add every folder in /user/app at once
 bool addTile(int port, std::string &why); bool removeTile(std::string &why);       // removed: it stays away until somebody adds it again

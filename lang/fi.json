@@ -79,5 +79,10 @@
 "back": "Takaisin",
 "playPause": "Toista / tauko",
 "pages": "Sivut",
-"noLike": "Kirjaudu sisään tykätäksesi kappaleista"
+"noLike": "Kirjaudu sisään tykätäksesi kappaleista",
+"game": "Sovellus Pelit-osiossa",
+"gameText": "Lisää yTUNE5:n omaksi sovellukseksi Pelit-osioon, ohjaimelle suunniteltuna. Se vaatii ShadowMountPlusin tai jonkin muun, joka näyttää sovellukset kansiosta /data/homebrew. Avaaminen sulkee käynnissä olevan pelin.",
+"gameOn": "Sovellus on kansiossa /data/homebrew ja ilmestyy hetken kuluttua Pelit-osioon.",
+"gameAdd": "Lisää sovellus",
+"gameGone": "Poista sovellus"
 }

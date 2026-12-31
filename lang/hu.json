@@ -79,5 +79,10 @@
 "back": "Vissza",
 "playPause": "Lejátszás / szünet",
 "pages": "Oldalak",
-"noLike": "Jelentkezz be a dalok kedveléséhez"
+"noLike": "Jelentkezz be a dalok kedveléséhez",
+"game": "Az alkalmazás a Játékok alatt",
+"gameText": "Önálló alkalmazásként adja hozzá a yTUNE5-öt a Játékok részhez, a kontrollerhez igazítva. Ehhez ShadowMountPlus kell, vagy más eszköz, amely megjeleníti a /data/homebrew alkalmazásait. A megnyitása bezárja a futó játékot.",
+"gameOn": "Az alkalmazás itt van: /data/homebrew, és hamarosan megjelenik a Játékok alatt.",
+"gameAdd": "Alkalmazás hozzáadása",
+"gameGone": "Alkalmazás eltávolítása"
 }

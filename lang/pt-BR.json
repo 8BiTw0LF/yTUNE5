@@ -79,5 +79,10 @@
 "back": "Voltar",
 "playPause": "Tocar / pausar",
 "pages": "Páginas",
-"noLike": "Faça login para curtir músicas"
+"noLike": "Faça login para curtir músicas",
+"game": "O aplicativo em Jogos",
+"gameText": "Adiciona o yTUNE5 como um aplicativo próprio em Jogos, feito para o controle. Precisa do ShadowMountPlus ou de outra ferramenta que mostre os aplicativos de /data/homebrew. Ao abri-lo, o jogo em andamento é fechado.",
+"gameOn": "O aplicativo está em /data/homebrew e aparece em Jogos em instantes.",
+"gameAdd": "Adicionar o aplicativo",
+"gameGone": "Remover o aplicativo"
 }

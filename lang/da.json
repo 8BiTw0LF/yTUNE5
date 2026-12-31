@@ -79,5 +79,10 @@
 "back": "Tilbage",
 "playPause": "Afspil / pause",
 "pages": "Sider",
-"noLike": "Log ind for at synes godt om sange"
+"noLike": "Log ind for at synes godt om sange",
+"game": "Appen under Spil",
+"gameText": "Lægger yTUNE5 ind som sin egen app under Spil, lavet til controlleren. Det kræver ShadowMountPlus eller noget andet, der viser apps fra /data/homebrew. Når du åbner den, lukkes det spil, du er i gang med.",
+"gameOn": "Appen ligger i /data/homebrew og dukker op under Spil efter et øjeblik.",
+"gameAdd": "Tilføj appen",
+"gameGone": "Fjern appen"
 }

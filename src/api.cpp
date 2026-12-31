@@ -13,6 +13,7 @@
 #include "../vendor/veyamux/app/retro.h"
 #include "../vendor/veyamux/external/tinygltf/json.hpp"
 #include "console.h"
+#include "game.h"
 #include "words.h"
 
 namespace music {
@@ -101,8 +102,8 @@ Answer Api::get(const Ask &q) {
     }
     if (q.path == "/api/liked") { J j = J::object(); const std::string ids = q.arg("ids") + ","; for (size_t p = 0, e; (e = ids.find(',', p)) != std::string::npos; p = e + 1) if (e > p) j[ids.substr(p, e - p)] = service_.saved(ids.substr(p, e - p)); return { 200, dump(j) }; }
     if (q.path == "/api/about") {
-        const Service::Account a = service_.account(); std::string why; { std::lock_guard l(m_); why = tileWhy_; }
-        J j = { { "version", kVersion }, { "here", q.here }, { "language", speak::tongue().tag }, { "card", { { "now", speak::say("nowPlaying") }, { "queue", speak::say("queue") }, { "shuffle", speak::say("shuffle") }, { "begin", speak::say("begin") }, { "away", speak::say("ytAway") } } }, { "in", a.in }, { "busy", a.busy }, { "code", a.code }, { "where", a.address }, { "message", a.message }, { "sound", out_.state() }, { "tile", console::tile() }, { "tileAll", console::tileTakesAll() }, { "tileWhy", why } };
+        const Service::Account a = service_.account(); std::string why, gameWhy; { std::lock_guard l(m_); why = tileWhy_; gameWhy = gameWhy_; }
+        J j = { { "version", kVersion }, { "here", q.here }, { "language", speak::tongue().tag }, { "card", { { "now", speak::say("nowPlaying") }, { "queue", speak::say("queue") }, { "shuffle", speak::say("shuffle") }, { "begin", speak::say("begin") }, { "away", speak::say("ytAway") } } }, { "in", a.in }, { "busy", a.busy }, { "code", a.code }, { "where", a.address }, { "message", a.message }, { "sound", out_.state() }, { "tile", console::tile() }, { "tileAll", console::tileTakesAll() }, { "tileWhy", why }, { "canGame", game::can() }, { "game", game::there() }, { "gameWhy", gameWhy } };
         if (!a.code.empty()) j["codeQr"] = qr("https://" + a.address);
         if (q.here) { j["phone"] = address(); j["key"] = key_; j["phoneQr"] = qr(address() + "/?k=" + key_); }
         return { 200, dump(j) };
@@ -121,6 +122,7 @@ Answer Api::post(const Ask &q) {
     else if (q.path == "/api/signin") { service_.signIn(); ok = true; }
     else if (q.path == "/api/signout") { service_.signOut(); std::lock_guard l(m_); home_.clear(); homeWhen_ = -1e9; lists_.clear(); ok = true; }
     else if (q.path == "/api/tile" && q.here) { std::string why; ok = num(j, "on") != 0 ? console::addTile(kPort, why) : console::removeTile(why); std::lock_guard l(m_); tileWhy_ = why; }
+    else if (q.path == "/api/game" && q.here) { std::string why; ok = num(j, "on") != 0 ? game::add(why) : game::remove(why); std::lock_guard l(m_); gameWhy_ = why; }
     else if (q.path == "/api/log" && q.here) { logLine("card: %s", str(j, "text", 900).c_str()); ok = true; }
     return { ok ? 200 : 400, ok ? "{\"ok\":true}" : "{\"ok\":false}" };
 }

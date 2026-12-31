@@ -79,5 +79,10 @@
 "back": "Back",
 "playPause": "Play / pause",
 "pages": "Pages",
-"noLike": "Sign in to like songs"
+"noLike": "Sign in to like songs",
+"game": "The app under Games",
+"gameText": "Adds yTUNE5 as an app of its own under Games, made for the controller. It needs ShadowMountPlus, or something else that shows apps from /data/homebrew. Opening it closes the game you are in.",
+"gameOn": "The app lies in /data/homebrew and appears under Games after a moment.",
+"gameAdd": "Add the app",
+"gameGone": "Remove the app"
 }

@@ -79,5 +79,10 @@
 "back": "뒤로",
 "playPause": "재생 / 일시정지",
 "pages": "페이지",
-"noLike": "노래에 좋아요를 표시하려면 로그인하세요"
+"noLike": "노래에 좋아요를 표시하려면 로그인하세요",
+"game": "게임의 앱",
+"gameText": "컨트롤러에 맞춘 별도 앱으로 yTUNE5를 게임에 추가합니다. ShadowMountPlus 또는 /data/homebrew의 앱을 표시하는 다른 도구가 필요합니다. 앱을 열면 실행 중인 게임이 종료됩니다.",
+"gameOn": "앱은 /data/homebrew에 있으며 잠시 후 게임에 표시됩니다.",
+"gameAdd": "앱 추가",
+"gameGone": "앱 삭제"
 }

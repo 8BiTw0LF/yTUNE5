@@ -79,5 +79,10 @@
 "back": "Voltar",
 "playPause": "Reproduzir / pausa",
 "pages": "Páginas",
-"noLike": "Inicia sessão para marcares músicas com Gosto"
+"noLike": "Inicia sessão para marcares músicas com Gosto",
+"game": "A aplicação em Jogos",
+"gameText": "Adiciona o yTUNE5 como aplicação própria em Jogos, feita para o comando. Precisa do ShadowMountPlus ou de outra ferramenta que mostre as aplicações de /data/homebrew. Ao abri-la, o jogo em curso é fechado.",
+"gameOn": "A aplicação está em /data/homebrew e aparece em Jogos daqui a um momento.",
+"gameAdd": "Adicionar a aplicação",
+"gameGone": "Remover a aplicação"
 }

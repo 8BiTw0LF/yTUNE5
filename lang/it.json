@@ -79,5 +79,10 @@
 "back": "Indietro",
 "playPause": "Riproduci / pausa",
 "pages": "Pagine",
-"noLike": "Accedi per mettere Mi piace ai brani"
+"noLike": "Accedi per mettere Mi piace ai brani",
+"game": "L’app in Giochi",
+"gameText": "Aggiunge yTUNE5 come app a sé in Giochi, pensata per il controller. Serve ShadowMountPlus o un altro strumento che mostri le app in /data/homebrew. Aprendola si chiude il gioco in corso.",
+"gameOn": "L’app è in /data/homebrew e comparirà in Giochi tra un momento.",
+"gameAdd": "Aggiungi l’app",
+"gameGone": "Rimuovi l’app"
 }

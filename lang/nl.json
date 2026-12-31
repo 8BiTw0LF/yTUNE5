@@ -79,5 +79,10 @@
 "back": "Terug",
 "playPause": "Afspelen / pauze",
 "pages": "Pagina’s",
-"noLike": "Log in om nummers leuk te vinden"
+"noLike": "Log in om nummers leuk te vinden",
+"game": "De app onder Games",
+"gameText": "Voegt yTUNE5 toe als eigen app onder Games, gemaakt voor de controller. Hiervoor is ShadowMountPlus nodig, of iets anders dat apps uit /data/homebrew toont. Als je de app opent, wordt de game gesloten waarin je bezig bent.",
+"gameOn": "De app staat in /data/homebrew en verschijnt na even wachten onder Games.",
+"gameAdd": "App toevoegen",
+"gameGone": "App verwijderen"
 }

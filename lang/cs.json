@@ -79,5 +79,10 @@
 "back": "Zpět",
 "playPause": "Přehrát / pauza",
 "pages": "Stránky",
-"noLike": "Pro označení oblíbených skladeb se přihlas"
+"noLike": "Pro označení oblíbených skladeb se přihlas",
+"game": "Aplikace v části Hry",
+"gameText": "Přidá yTUNE5 jako samostatnou aplikaci do části Hry, určenou pro ovladač. Vyžaduje ShadowMountPlus nebo jiný nástroj, který zobrazuje aplikace z /data/homebrew. Její otevření zavře spuštěnou hru.",
+"gameOn": "Aplikace je v /data/homebrew a za chvíli se objeví v části Hry.",
+"gameAdd": "Přidat aplikaci",
+"gameGone": "Odebrat aplikaci"
 }

@@ -79,5 +79,10 @@
 "back": "Kembali",
 "playPause": "Putar / jeda",
 "pages": "Halaman",
-"noLike": "Masuk untuk menyukai lagu"
+"noLike": "Masuk untuk menyukai lagu",
+"game": "Aplikasi di Game",
+"gameText": "Menambahkan yTUNE5 sebagai aplikasi tersendiri di Game, dibuat untuk kontroler. Butuh ShadowMountPlus atau alat lain yang menampilkan aplikasi dari /data/homebrew. Membukanya akan menutup game yang sedang berjalan.",
+"gameOn": "Aplikasi ada di /data/homebrew dan sebentar lagi muncul di Game.",
+"gameAdd": "Tambahkan aplikasi",
+"gameGone": "Hapus aplikasi"
 }

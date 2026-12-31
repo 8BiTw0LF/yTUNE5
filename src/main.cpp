@@ -20,6 +20,7 @@
 #include "../vendor/veyamux/app/retro.h"
 #include "api.h"
 #include "console.h"
+#include "game.h"
 #include "words.h"
 #if defined(PS5_HOST_REFERENCE)
 #include "out_pc.h"
@@ -69,7 +70,7 @@ static void every(int pid, int settled) {
     told = true; if (!out->ready()) music::console::say(named("noSound"));
     std::thread([on = cardOn] {                        // (adding a tile can take a while, and the card is looked after here)
         std::string why; if (!music::console::keepTile(music::kPort, why)) music::console::say(named("noTile") + " " + why);
-        const std::string text = music::speak::say(on ? "ready" : "readyApp", api->address(), api->key());
+        music::game::keep(); const std::string text = music::speak::say(on ? "ready" : "readyApp", api->address(), api->key());
         if (!music::console::offer("yTUNE5", text, music::kPort)) music::console::say("yTUNE5: " + text);
     }).detach();
 }
@@ -108,6 +109,9 @@ int main() {
 #endif
         _exit(0); } if (n < 0) usleep(100000); } }).detach();
     std::thread([] { interface.warm(); }).detach();
+#if defined(PS5_HOST_REFERENCE)
+    music::game::keep();
+#endif
 #if !defined(PS5_HOST_REFERENCE)
     api = &interface; std::thread([] { spotifyLeaves(); card_run(hookSays, hookShows, tell, every); }).detach();
 #endif

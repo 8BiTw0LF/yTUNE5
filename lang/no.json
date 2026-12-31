@@ -79,5 +79,10 @@
 "back": "Tilbake",
 "playPause": "Spill av / pause",
 "pages": "Sider",
-"noLike": "Logg inn for å like låter"
+"noLike": "Logg inn for å like låter",
+"game": "Appen under Spill",
+"gameText": "Legger til yTUNE5 som en egen app under Spill, laget for kontrolleren. Det krever ShadowMountPlus eller noe annet som viser apper fra /data/homebrew. Når du åpner den, lukkes spillet du er i.",
+"gameOn": "Appen ligger i /data/homebrew og dukker opp under Spill etter et øyeblikk.",
+"gameAdd": "Legg til appen",
+"gameGone": "Fjern appen"
 }

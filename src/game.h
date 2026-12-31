@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The app under Games (app/): a folder in /data/homebrew, which ShadowMountPlus and the like show on the home screen. Only put there when asked for.
+#pragma once
+#include <cstddef>
+#include <string>
+namespace music::game {
+struct File { const char *name; const unsigned char *data; size_t size; };
+extern const File kFiles[]; extern const int kFileCount;       // build/*/files.gen.cpp
+bool can();                                            // is it part of this program?
+bool there();
+bool add(std::string &why);
+bool remove(std::string &why);                         // only the files that we put there
+void keep();                                           // at start: a newer one takes the place of an older. One that was deleted on the home screen stays away
+}

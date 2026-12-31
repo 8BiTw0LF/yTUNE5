@@ -5,10 +5,11 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"; root=$PWD; which=${1:-ps5}; o=$root/build/$which; mkdir -p "$o"
 [[ $which == ps5 ]] && { tools/sdk.sh; export PS5_PAYLOAD_SDK=$root/.deps/sdk; }
 vendor/veyamux/installer/net.sh "$which" > /dev/null; tools/ffmpeg.sh "$which" > /dev/null; n=$root/vendor/veyamux/.deps/net/$which; f=$root/.deps/ffmpeg/$which
-python3 tools/embed.py "$o"
+if [[ $which == ps5 ]]; then tools/app.sh; app=build/app/PPSA98960; else app=$o/app; mkdir -p "$app/sce_sys"; cp app/sce_sys/param.json "$app/sce_sys/"; echo "stands in for the program" > "$app/eboot.bin"; fi
+python3 tools/embed.py "$o"; python3 tools/embed.py "$o" app "$app"
 inc=(-I"$n/include" -I"$f/include" -DCURL_STATICLIB -Wall -Wno-deprecated-declarations); pids=(); objects=()
 bg() { "$@" & pids+=($!); }; wait_all() { local p; for p in "${pids[@]}"; do wait "$p"; done; pids=(); }
-v=vendor/veyamux/app; sources=(src/{words,music,decode,player,web,console,api,main}.cpp $v/tube/{tube,read,sabr}.cpp $v/media/{net,hls}.cpp "$o"/{page,icon,words}.gen.cpp)
+v=vendor/veyamux/app; sources=(src/{words,music,decode,player,web,console,game,api,main}.cpp $v/tube/{tube,read,sabr}.cpp $v/media/{net,hls}.cpp "$o"/{page,icon,words,files}.gen.cpp)
 if [[ $which == ps5 ]]; then
     b=$PS5_PAYLOAD_SDK/bin; cxx=("$b/prospero-clang++" -std=c++20 -O2 -ffunction-sections -fdata-sections); cc=("$b/prospero-clang" -O2 -ffunction-sections -fdata-sections)
     # 1. what runs inside SceShellUI for the card: a piece of code that stands alone
@@ -23,6 +24,7 @@ if [[ $which == ps5 ]]; then
     bg "${cc[@]}" -Wall -Wextra -Werror -I"$o" -c card/hook.c -o "$o/hook.o"; bg "${cc[@]}" -c "$o/worker_blob.c" -o "$o/worker_blob.o"; bg "${cc[@]}" -c vendor/veyamux/installer/dns_packet.c -o "$o/dns.o"; objects+=("$o"/{hook,worker_blob,dns}.o); sources+=(src/out_ps5.cpp); inc+=("$build")
 else cxx=(g++ -std=c++20 -O1 -g -DPS5_HOST_REFERENCE ${SANITIZE:+-fsanitize=$SANITIZE}); cc=(gcc -O1); fi
 for s in "${sources[@]}"; do t=$o/$(basename "$s" .cpp).o; objects+=("$t"); bg "${cxx[@]}" "${inc[@]}" -c "$s" -o "$t"; done
+bg "${cc[@]}" -c "$o/files.gen.S" -o "$o/files.o"; objects+=("$o/files.o")
 bg "${cc[@]}" -c vendor/qrcodegen/qrcodegen.c -o "$o/qrcodegen.o"; bg "${cc[@]}" -c "$o/ca.gen.c" -o "$o/ca.o"; objects+=("$o"/{qrcodegen,ca}.o); wait_all
 libs=(-L"$f/lib" -L"$n/lib" -lavformat -lavcodec -lswresample -lavutil -lcurl -lmbedtls -lmbedx509 -lmbedcrypto)
 if [[ $which == ps5 ]]; then

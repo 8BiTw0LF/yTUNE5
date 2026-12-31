@@ -20,6 +20,8 @@ yTUNE5 then lies in the repository list under **Media**.
 ## What it does
 - **In the music card** (PS button → Music): your playlists, albums and liked songs, and what YouTube Music suggests. Shuffle play, seeking, repeat, volume, the heart, and the small player.
 - **The app:** a tile under **Media** on the home screen that opens a page with search, the queue and the settings. The same page works on a phone or a PC on your network.
+- **An app of its own under Games** (*Settings → The app under Games*): the same music on a screen made for the controller, without a browser. It is off until you add it, needs ShadowMountPlus or something else that shows apps from `/data/homebrew`, and
+  closes the game you are in when it opens. The music card and the music in the background work as before.
 - **Sign in** with a code, as on a television. Without an account there are still search, albums and public playlists.
 - **In your language:** everything follows the language the PS5 is set to. There are [27 translations](lang), which cover the console's 30 choices; other languages get English. A better word is welcome.
 - **Goes on** with music like the last song when the queue ends (can be turned off).
@@ -51,6 +53,7 @@ Load it again after each restart of the console, or put it in your payload manag
 | `src/` | the program: YouTube Music (`music`), the queue and the player (`player`, `decode`), the page's and the card's server (`web`, `api`), the tile (`console`) |
 | `card/` | the hook into SceShellUI, and the script that runs in Sony's card (`js/card.js`) |
 | `shell/` | the helper inside SceShellUI that plays the sound: the console mutes payloads in the background, but not its own menus |
+| `app/` | the app under Games. `tools/app.sh` packs it, and `ytune5.elf` carries it |
 | `web/` | the page |
 | `lang/` | what it says, one file for each language |
 | `vendor/veyamux/` | YouTube, as VeyAmux for PS5 has it |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Files that become part of the program: embed.py OUT [cave|worker]. Written only when they changed."""
+"""Files that become part of the program: embed.py OUT [cave|worker|app FOLDER]. Written only when they changed."""
 import json, pathlib, re, subprocess, sys
 root = pathlib.Path(__file__).resolve().parent.parent; out = pathlib.Path(sys.argv[1]); what = sys.argv[2] if len(sys.argv) > 2 else ''
 def put(name, text):
@@ -15,6 +15,10 @@ if what == 'cave':
     put('cave_embed.h', ''.join(f'#define CAVE_{k.upper()} 0x{v:x}u\n' for k, v in at.items())+'static const unsigned char cave_bin[] = {'+numbers(code)+'};\n')
     js = (root/'card/js/card.js').read_bytes()+b'\0'; room = int(re.search(r'#define SCRIPT_CAP (0x[0-9a-f]+)u', (root/'card/hook.c').read_text()).group(1), 16); assert len(js) < room
     put('script_embed.h', 'static const unsigned char card_js[] = {'+numbers(js)+'};\n')
+elif what == 'app':                                   # the app under Games, whole. param.json last: it is what makes the folder an app
+    folder = (root/sys.argv[3]).resolve(); files = sorted((p for p in folder.rglob('*') if p.is_file() and (p.suffix in ('.bin', '.prx', '.png', '.ttf', '.json'))), key=lambda p: (p.name == 'param.json', p.name == 'eboot.bin', str(p)))
+    put('files.gen.S', '.section .rodata,"a"\n'+''.join(f'.balign 16\n.globl app_file_{i}\n.hidden app_file_{i}\napp_file_{i}: .incbin "{p}"\n' for i, p in enumerate(files))+'.section .note.GNU-stack,"",@progbits\n')
+    put('files.gen.cpp', '#include "../../src/game.h"\nextern "C" { '+' '.join(f'extern const unsigned char app_file_{i}[] __attribute__((visibility("hidden")));' for i in range(len(files)))+' }\nnamespace music::game { const File kFiles[] = {\n'+''.join(f'{{ "{p.relative_to(folder)}", app_file_{i}, {p.stat().st_size} }},\n' for i, p in enumerate(files))+f'}}; const int kFileCount = {len(files)}; }}\n')
 elif what == 'worker':
     b = (out/'worker.elf').read_bytes(); put('worker_blob.c', '__attribute__((aligned(16))) const unsigned char worker_blob[] = {'+numbers(b)+f'}};\nconst unsigned int worker_blob_size = {len(b)};\n')
 else:

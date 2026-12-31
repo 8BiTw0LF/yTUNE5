@@ -40,6 +40,7 @@ void say(const std::string &t) { logLine("console: %s", t.c_str()); }
 bool offer(const std::string &title, const std::string &text, int port) { logLine("console: %s: %s (%zu)", title.c_str(), text.c_str(), message(title, text, port).size()); return true; }
 bool openPage(const std::string &) { return false; }
 static bool there = false;
+bool uninstall(const char *id, std::string &) { logLine("console: %s is uninstalled", id); return true; }
 bool tile() { return there; } bool tileTakesAll() { return true; } bool addTile(int port, std::string &) { there = !about(port).empty(); return true; } bool removeTile(std::string &) { there = false; return true; } bool keepTile(int port, std::string &why) { return addTile(port, why); }
 #else
 struct Request { char head[45], text[3075]; };
@@ -79,11 +80,14 @@ bool addTile(int port, std::string &why) {
     if (!said("sceAppInstUtilInitialize", sceAppInstUtilInitialize(), why)) return false;
     const int rc = one() ? one()(kId, "/user/app/", nullptr) : sceAppInstUtilAppInstallAll(nullptr); sceAppInstUtilTerminate(); return said(one() ? "sceAppInstUtilAppInstallTitleDir" : "sceAppInstUtilAppInstallAll", rc, why) && put(kMark, "1");
 }
-bool removeTile(std::string &why) {
-    std::lock_guard l(work); struct stat s; put(kNo, "1"); if (stat(kPlace, &s) != 0) { unlink(kMark); return true; }
+bool uninstall(const char *id, std::string &why) {      // (only ever one of our own two)
     const auto gone = reinterpret_cast<int (*)(const char *, int *)>(function("libSceAppInstUtil.sprx", "sceAppInstUtilAppUnInstall")); if (!gone) { why = "sceAppInstUtilAppUnInstall is missing"; return false; }
     if (!said("sceAppInstUtilInitialize", sceAppInstUtilInitialize(), why)) return false;
-    int more = 0; const int rc = gone(kId, &more); sceAppInstUtilTerminate(); if (!said("sceAppInstUtilAppUnInstall", rc, why)) return false;      // (only ever this one)
+    int more = 0; const int rc = gone(id, &more); sceAppInstUtilTerminate(); return said("sceAppInstUtilAppUnInstall", rc, why);
+}
+bool removeTile(std::string &why) {
+    std::lock_guard l(work); struct stat s; put(kNo, "1"); if (stat(kPlace, &s) != 0) { unlink(kMark); return true; }
+    if (!uninstall(kId, why)) return false;
     unlink(kMark); return true;
 }
 bool keepTile(int port, std::string &why) {

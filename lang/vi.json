@@ -79,5 +79,10 @@
 "back": "Quay lại",
 "playPause": "Phát / tạm dừng",
 "pages": "Trang",
-"noLike": "Đăng nhập để thích bài hát"
+"noLike": "Đăng nhập để thích bài hát",
+"game": "Ứng dụng trong mục Trò chơi",
+"gameText": "Thêm yTUNE5 thành một ứng dụng riêng trong mục Trò chơi, thiết kế cho tay cầm. Cần có ShadowMountPlus hoặc công cụ khác hiển thị ứng dụng từ /data/homebrew. Khi mở ứng dụng, trò chơi đang chạy sẽ đóng.",
+"gameOn": "Ứng dụng nằm trong /data/homebrew và sẽ xuất hiện trong mục Trò chơi sau giây lát.",
+"gameAdd": "Thêm ứng dụng",
+"gameGone": "Xóa ứng dụng"
 }
