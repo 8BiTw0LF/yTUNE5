@@ -12,7 +12,7 @@
 
 namespace music {
 constexpr int kPort = 8960;
-constexpr const char *kVersion = "0.1.0";
+constexpr const char *kVersion = "0.1.1";
 class Api {
 public:
     Api(Service &s, Player &p, Out &o, std::string folder);

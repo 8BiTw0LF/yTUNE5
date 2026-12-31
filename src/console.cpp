@@ -31,7 +31,7 @@ static std::string message(const std::string &title, const std::string &text, in
         { "platformViews", { { "previewDisabled", { { "viewData", { { "icon", icon }, { "message", { { "body", title } } } } } } } } } } }, { "createdDateTime", when }, { "localNotificationId", std::to_string(static_cast<long long>(now)) } }.dump();
 }
 static std::string about(int port) {                    // param.json of the tile
-    return J{ { "applicationCategoryType", 65536 }, { "titleId", "YTNE00005" }, { "deeplinkUri", "http://127.0.0.1:" + std::to_string(port) + "/" }, { "localizedParameters", { { "defaultLanguage", "en-US" }, { "en-US", { { "titleName", "yTUNE5" } } }, { "da-DK", { { "titleName", "yTUNE5" } } } } } }.dump();
+    return J{ { "applicationCategoryType", 65536 } /* Media, not Games: as Payload Manager's */, { "titleId", "YTNE00005" }, { "deeplinkUri", "http://127.0.0.1:" + std::to_string(port) + "/" }, { "localizedParameters", { { "defaultLanguage", "en-US" }, { "en-US", { { "titleName", "yTUNE5" } } }, { "da-DK", { { "titleName", "yTUNE5" } } } } } }.dump();
 }
 #if defined(PS5_HOST_REFERENCE)
 int language() { const char *l = std::getenv("VEYM_LANG"); return l ? std::atoi(l) : 0; }
@@ -39,7 +39,7 @@ void say(const std::string &t) { logLine("console: %s", t.c_str()); }
 bool offer(const std::string &title, const std::string &text, int port) { logLine("console: %s: %s (%zu)", title.c_str(), text.c_str(), message(title, text, port).size()); return true; }
 bool openPage(const std::string &) { return false; }
 static bool there = false;
-bool tile() { return there; } bool tileTakesAll() { return true; } bool addTile(int port, std::string &) { there = !about(port).empty(); return true; } bool removeTile(std::string &) { there = false; return true; }
+bool tile() { return there; } bool tileTakesAll() { return true; } bool addTile(int port, std::string &) { there = !about(port).empty(); return true; } bool removeTile(std::string &) { there = false; return true; } bool keepTile(int port, std::string &why) { return addTile(port, why); }
 #else
 struct Request { char head[45], text[3075]; };
 extern "C" {
@@ -62,25 +62,31 @@ bool offer(const std::string &title, const std::string &text, int port) {
 bool openPage(const std::string &url) { sceUserServiceInitialize(nullptr); const auto f = reinterpret_cast<int (*)(const char *, void *)>(function("libSceSystemService.sprx", "sceSystemServiceLaunchWebBrowser")); const int rc = f ? f(url.c_str(), nullptr) : -1; logLine("console: the browser: %08x", unsigned(rc)); return rc >= 0; }
 
 static std::mutex work;
-static const char kId[] = "YTNE00005", kPlace[] = "/user/app/YTNE00005/sce_sys", kMark[] = "/data/ytune5/tile";
+static const char kId[] = "YTNE00005", kPlace[] = "/user/app/YTNE00005/sce_sys", kMark[] = "/data/ytune5/tile", kNo[] = "/data/ytune5/no-tile";
 using One = int (*)(const char *, const char *, void *);           // gone on 14.40
 static One one() { static const One f = reinterpret_cast<One>(function("libSceAppInstUtil.sprx", "sceAppInstUtilAppInstallTitleDir")); return f; }
 bool tileTakesAll() { return !one(); }
 bool tile() { struct stat s; return stat((std::string(kPlace) + "/param.json").c_str(), &s) == 0 && stat(kMark, &s) == 0; }
+static std::string get(const std::string &file) { std::ifstream f(file, std::ios::binary); return { std::istreambuf_iterator<char>(f), {} }; }
 static bool put(const std::string &file, const std::string &what) { std::ofstream f(file, std::ios::binary); f << what; return bool(f.flush()); }
 static bool said(const char *what, int rc, std::string &why) { logLine("console: %s: %08x", what, unsigned(rc)); if (rc) { char t[96]; std::snprintf(t, sizeof(t), "%s: %08x", what, unsigned(rc)); why = t; } return rc == 0; }
 bool addTile(int port, std::string &why) {
-    std::lock_guard l(work); if (tile()) return true;
+    std::lock_guard l(work); unlink(kNo); if (tile() && get(std::string(kPlace) + "/param.json") == about(port) && get(std::string(kPlace) + "/icon0.png") == icon) return true;
     mkdir("/user/app/YTNE00005", 0755); mkdir(kPlace, 0755); if (!put(std::string(kPlace) + "/param.json", about(port)) || !put(std::string(kPlace) + "/icon0.png", icon)) { why = "cannot write to /user/app"; return false; }
     if (!said("sceAppInstUtilInitialize", sceAppInstUtilInitialize(), why)) return false;
     const int rc = one() ? one()(kId, "/user/app/", nullptr) : sceAppInstUtilAppInstallAll(nullptr); sceAppInstUtilTerminate(); return said(one() ? "sceAppInstUtilAppInstallTitleDir" : "sceAppInstUtilAppInstallAll", rc, why) && put(kMark, "1");
 }
 bool removeTile(std::string &why) {
-    std::lock_guard l(work); struct stat s; if (stat(kPlace, &s) != 0) { unlink(kMark); return true; }
+    std::lock_guard l(work); struct stat s; put(kNo, "1"); if (stat(kPlace, &s) != 0) { unlink(kMark); return true; }
     const auto gone = reinterpret_cast<int (*)(const char *, int *)>(function("libSceAppInstUtil.sprx", "sceAppInstUtilAppUnInstall")); if (!gone) { why = "sceAppInstUtilAppUnInstall is missing"; return false; }
     if (!said("sceAppInstUtilInitialize", sceAppInstUtilInitialize(), why)) return false;
     int more = 0; const int rc = gone(kId, &more); sceAppInstUtilTerminate(); if (!said("sceAppInstUtilAppUnInstall", rc, why)) return false;      // (only ever this one)
     unlink(kMark); return true;
+}
+bool keepTile(int port, std::string &why) {
+    struct stat s; if (stat(kNo, &s) == 0) return true;
+    if (stat(kMark, &s) == 0 && stat((std::string(kPlace) + "/param.json").c_str(), &s) != 0) { logLine("console: the tile was deleted on the home screen, and stays away"); put(kNo, "1"); unlink(kMark); return true; }
+    const bool ok = addTile(port, why); logLine("console: the tile under Media: %s", ok ? "there" : why.c_str()); return ok;
 }
 #endif
 }

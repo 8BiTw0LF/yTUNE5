@@ -60,14 +60,17 @@ static void hookSays(const char *line) { logLine("card: %s", line); }
 static void hookShows(const char *line) { music::console::say(line); }
 static void tell(int what) {
     using music::console::say; const bool da = danish(); if (what == CARD_READY) cardOn = true; else if (what == CARD_FAILED || what == CARD_GAVE_UP) { cardOn = false; say(da ? "yTUNE5: musik-kortet kunne ikke sættes ind. Appen virker stadig." : "yTUNE5: the music card could not be put in. The app still works."); }
-    // The menus went down soon after our sound came in: the entry in the console's own menu is the most daring part of it, and stays away from now on
-    static time_t ready = 0; if (what == CARD_READY) ready = time(nullptr); else if (what == CARD_CRASHED && told && ready && time(nullptr) - ready < 180) { logLine("card: the menus went down; the menu entry is left out from now on"); std::ofstream("/data/ytune5/no-entry") << "1"; }
+    // The menus went down soon after our sound came in: the entry in the console's own menu is the most daring part of it, and is taken out again if it was asked for
+    static time_t ready = 0; if (what == CARD_READY) ready = time(nullptr); else if (what == CARD_CRASHED && told && ready && time(nullptr) - ready < 180) { logLine("card: the menus went down soon after the sound came in"); unlink("/data/ytune5/entry"); }
 }
 static void every(int pid, int settled) {
     out->look(pid, settled != 0); if (told || !settled || !pid) return;
-    told = true; const bool da = danish(), sound = out->ready(); if (!sound) music::console::say(da ? "yTUNE5: ingen lyd. Se loggen i /data/ytune5." : "yTUNE5: no sound. See the log in /data/ytune5.");
-    const std::string text = (cardOn ? da ? "Klar i musik-kortet. Mobil: " : "Ready in the music card. Phone: " : da ? "Klar. Mobil: " : "Ready. Phone: ") + api->address() + (da ? "  Kode: " : "  Code: ") + api->key();
-    if (!music::console::offer("yTUNE5", text, music::kPort)) music::console::say("yTUNE5: " + text);
+    told = true; if (!out->ready()) music::console::say(danish() ? "yTUNE5: ingen lyd. Se loggen i /data/ytune5." : "yTUNE5: no sound. See the log in /data/ytune5.");
+    std::thread([on = cardOn] {                        // (adding a tile can take a while, and the card is looked after here)
+        const bool da = danish(); std::string why; if (!music::console::keepTile(music::kPort, why)) music::console::say((da ? "yTUNE5: flisen kunne ikke tilføjes: " : "yTUNE5: the tile could not be added: ") + why);
+        const std::string text = (on ? da ? "Klar under Medier og i musik-kortet. Mobil: " : "Ready under Media and in the music card. Phone: " : da ? "Klar under Medier. Mobil: " : "Ready under Media. Phone: ") + api->address() + (da ? "  Kode: " : "  Code: ") + api->key();
+        if (!music::console::offer("yTUNE5", text, music::kPort)) music::console::say("yTUNE5: " + text);
+    }).detach();
 }
 static void spotifyLeaves() {                          // Spotify's card stands in the same place: it is asked to stop, in the way it knows
     struct stat s; if (stat("/data/spotify-card/running", &s) != 0) return;

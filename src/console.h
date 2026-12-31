@@ -8,9 +8,10 @@ int language();                                        // VeyAmux' order: en, da
 void say(const std::string &text);                     // a short message in the corner
 bool offer(const std::string &title, const std::string &text, int port);       // the same with a button that opens the app beside a game
 bool openPage(const std::string &url);
-// the app's own tile on the home screen: a folder in /user/app that opens this console's own page
+// the app's own tile, under Media on the home screen: a folder in /user/app that opens this console's own page
 bool tile();                                           // is it there?
 bool tileTakesAll();                                   // this firmware can only add every folder in /user/app at once
-bool addTile(int port, std::string &why); bool removeTile(std::string &why);
+bool addTile(int port, std::string &why); bool removeTile(std::string &why);       // removed: it stays away until somebody adds it again
+bool keepTile(int port, std::string &why);             // at each start: added the first time, and renewed when it changed. false: it was wanted, and could not be added
 extern const std::string icon;                         // icon.gen.cpp
 }

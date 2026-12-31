@@ -153,9 +153,11 @@ void Host::find_places() {
     if (code) {
         std::size_t n = 0;
         while (n < most) {
-            const int prot = kernel_get_vmem_protection(pid, std::intptr_t(base + n), 1);
-            if (prot < 0 || !(prot & PROT_EXEC) || mdbg_copyout(pid, std::intptr_t(base + n), code + n, 0x1000)) break;
-            n += 0x1000;
+            // SceShellUI runs on meanwhile and changes its list of memory, so a question about it can go wrong now and then
+            int prot = -1, rc = 0;
+            for (int i = 0; i < 10 && (prot < 0 || !(prot & PROT_EXEC)); ++i) { if (i) usleep(2000); prot = kernel_get_vmem_protection(pid, std::intptr_t(base + n), 1); }
+            if (prot < 0 || !(prot & PROT_EXEC) || (rc = mdbg_copyout(pid, std::intptr_t(base + n), code + n, 0x4000))) { logf("SHELL menu entry: read %zx, then protection %d, rc %d", n, prot, rc); break; }
+            n += 0x4000; // the PS5's pages
         }
         const auto at = [&](const char* name) {
             intptr_t v = kernel_dynlib_dlsym(pid, media, name);
@@ -196,7 +198,8 @@ bool Host::start(std::string& info, bool entry) {
         logf("SHELL export %s %s", fn_names[i], v ? "ok" : "MISSING");
     }
     request.places = pcm_transport::Places{};
-    if (entry && pid > 0 && request.fn[FwAdd]) find_places();
+    if (pid > 0 && request.fn[FwAdd]) find_places();
+    if (!entry) request.places = pcm_transport::Places{};
     char text[160];
     // kern.sdk_version is the SDK the system was built with; the label shows the kernel's version.
     const std::uint32_t fw = kernel_get_fw_version();
