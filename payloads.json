@@ -1,0 +1,20 @@
+{
+  "name": "yTUNE5",
+  "icons_url": "icons.json",
+  "payloads": [
+    {
+      "id": "ytune5",
+      "name": "yTUNE5",
+      "filename": "ytune5.elf",
+      "url": "https://github.com/8BiTw0LF/yTUNE5/releases/latest/download/ytune5.elf",
+      "description": "YouTube Music without advertisements, in the PS5's own music card and as an app under Media",
+      "version": "V.0.1.2",
+      "last_update": "2026-12-31",
+      "category": "Media",
+      "author": "8BiTw0LF",
+      "icon_key": "ytune5",
+      "details_url": "https://raw.githubusercontent.com/8BiTw0LF/yTUNE5/main/README.md",
+      "source": "https://github.com/8BiTw0LF/yTUNE5/releases"
+    }
+  ]
+}

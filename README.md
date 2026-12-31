@@ -25,6 +25,15 @@ You do not need the Spotify app. yTUNE5 takes Spotify's place in the card, so it
 
 Load it again after each restart of the console, or put it in your payload manager's autoload. Loading a newer one replaces the one that runs.
 
+## Updates through Payload Manager
+[Payload Manager](https://github.com/itsPLK/ps5-payload-manager) can fetch yTUNE5, always the newest release. Under **Settings → Manage Sources → Add Source**, enter this address:
+
+```
+https://raw.githubusercontent.com/8BiTw0LF/yTUNE5/main/payloads.json
+```
+
+yTUNE5 then lies in the repository list under **Media**.
+
 ## If something is wrong
 | | |
 |---|---|
