@@ -84,5 +84,7 @@
 "gameText": "Lägger till yTUNE5 som en egen app under Spel, gjord för handkontrollen. Det kräver ShadowMountPlus eller något annat som visar appar från /data/homebrew. När du öppnar den stängs spelet du är i.",
 "gameOn": "Appen ligger i /data/homebrew och dyker upp under Spel efter en stund.",
 "gameAdd": "Lägg till appen",
-"gameGone": "Ta bort appen"
+"gameGone": "Ta bort appen",
+"gameSwap": "Första gången den öppnas försvinner ikonen under Media.",
+"gameBack": "Ikonen under Media kommer tillbaka och den här appen stängs."
 }

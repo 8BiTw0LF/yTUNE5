@@ -84,5 +84,7 @@
 "gameText": "Añade yTUNE5 como aplicación propia en Juegos, pensada para el mando. Necesita ShadowMountPlus u otra cosa que muestre las aplicaciones de /data/homebrew. Al abrirla se cierra el juego en curso.",
 "gameOn": "La aplicación está en /data/homebrew y aparecerá en Juegos en un momento.",
 "gameAdd": "Añadir la aplicación",
-"gameGone": "Quitar la aplicación"
+"gameGone": "Quitar la aplicación",
+"gameSwap": "La primera vez que se abre, desaparece el icono de Multimedia.",
+"gameBack": "El icono de Multimedia vuelve y esta aplicación se cierra."
 }

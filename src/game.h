@@ -9,6 +9,7 @@ extern const File kFiles[]; extern const int kFileCount;       // build/*/files.
 bool can();                                            // is it part of this program?
 bool there();
 bool add(std::string &why);
+bool opened();                                         // the app says that it runs. True the first time since it was added
 bool remove(std::string &why);                         // only the files that we put there
 void keep();                                           // at start: a newer one takes the place of an older. One that was deleted on the home screen stays away
 }

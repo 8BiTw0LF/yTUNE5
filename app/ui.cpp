@@ -21,7 +21,8 @@ constexpr uint32_t kGround = 0xff100a0b, kRaised = 0xff1f1416, kLine = 0xff40282
 constexpr int kSide = 96, kTop = 132, kBar = 148, kTile = 232, kGap = 28, kRowsH = H - kTop - kBar;
 // What the app says: the console's language, from ytune5.elf (lang/). It is kept, so that the app can speak it before that is there.
 struct Word { const char *key, *say; Word *next; static Word *first; Word(const char *k, const char *english) : key(k), say(english), next(first) { first = this; } const char *operator()() const { return say; } }; Word *Word::first;
-Word tHome{ "home", "Home" }, tSearch{ "search", "Search" }, tQueue{ "queue", "Queue" }, tSettings{ "settings", "Settings" },
+Word tTile{ "tile", "The app under Media" }, tTileOn{ "tileOn", "The tile is under Media on the home screen." }, tTileText{ "tileText", "Adds yTUNE5 under Media on the PS5’s home screen. The tile opens this page. The music needs ytune5.elf to be loaded after each restart." }, tTileAdd{ "tileAdd", "Add the tile" }, tTileGone{ "tileGone", "Remove the tile" }, tGame{ "game", "The app under Games" }, tGameBack{ "gameBack", "The tile under Media comes back, and this app closes." }, tGameGone{ "gameGone", "Remove the app" },
+    tHome{ "home", "Home" }, tSearch{ "search", "Search" }, tQueue{ "queue", "Queue" }, tSettings{ "settings", "Settings" },
     tPlay{ "play", "Play" }, tShuffle{ "shuffle", "Shuffle" }, tLoading{ "loading", "Fetching…" }, tEmpty{ "empty", "YouTube sent nothing. Try again in a moment." },
     tRetry{ "retry", "Try again" }, tNoQueue{ "noQueue", "The queue is empty. Pick a song or a playlist, and it shows here." }, tClear{ "clear", "Empty the queue" }, tFind{ "find", "Search for music" },
     tSongs{ "songs", "Songs" }, tAlbums{ "albums", "Albums" }, tLists{ "playlists", "Playlists" }, tArtists{ "artists", "Artists" },
@@ -51,17 +52,18 @@ void look() {
 bool reload, knows;                                    // knows: which language the console has
 bool speak(char *text) {                               // takes it over. Arabic needs its letters joined and turned, which the app's own drawing cannot: English there
     static Doc now; Doc d = talk::read(text, 200); const Node *w = talk::at(d.root, "words"); if (!w) { talk::drop(d); return false; } if (strcmp(str(d.root, "language"), "ar") == 0) { talk::drop(d); return true; }
+    for (Word *x = Word::first; x; x = x->next) if (!draw::can(str(w, x->key))) { sys::log("%s: no letters for it here, so English it is", str(d.root, "language")); talk::drop(d); return true; }       // (rather that than empty places)
     for (Word *x = Word::first; x; x = x->next) if (*str(w, x->key)) x->say = str(w, x->key); now = d; return true;       // (the one before is not given back: a page may still show it)
 }
-void language() { int code; size_t n; char *t = talk::fetch("/words", nullptr, code, n); if (code != 200 || !t) { give(t); return; } keep("words.json", t, n); pthread_mutex_lock(&m); knows = speak(t); reload = true; pthread_mutex_unlock(&m); }
+void language() { int code; size_t n; char *t = talk::fetch("/words", nullptr, code, n); if (code != 200 || !t) { give(t); return; } keep("words.json", t, n); pthread_mutex_lock(&m); knows = speak(t); reload = true; pthread_mutex_unlock(&m); give(talk::fetch("/api/app", "{}", code, n)); }
 void *looking(void *) { for (;;) { look(); if (!knows) language(); rest(1); } return nullptr; }
 
 // ---- things to do, one after another
-struct Task { char path[40]; char *body; const char *good; const char *bad; bool redraw; }; Task tasks[16]; int taskCount; const char *said;
+struct Task { char path[40]; char *body; const char *good; const char *bad; bool redraw; }; Task tasks[16]; int taskCount; const char *said; int left;
 void *doing(void *) {
     for (;;) {
         pthread_mutex_lock(&m); while (!taskCount) pthread_cond_wait(&some, &m); const Task t = tasks[0]; memmove(tasks, tasks + 1, sizeof(Task) * size_t(--taskCount)); pthread_mutex_unlock(&m);
-        int code; size_t n; give(talk::fetch(t.path, t.body, code, n)); give(t.body); look(); pthread_mutex_lock(&m); said = code == 200 ? t.good : t.bad; reload |= t.redraw; pthread_mutex_unlock(&m);
+        int code; size_t n; give(talk::fetch(t.path, t.body, code, n)); give(t.body); look(); pthread_mutex_lock(&m); said = code == 200 ? t.good : t.bad; if (strcmp(t.path, "/api/game") == 0) left = code == 200 ? 1 : -1; reload |= t.redraw; pthread_mutex_unlock(&m);
     }
     return nullptr;
 }
@@ -73,7 +75,7 @@ void act(const char *what, double value = 0, const char *id = "", bool redraw = 
 // ---- pages
 enum Kind { HOME, SEARCH, QUEUE, SETTINGS, LIST, ARTIST };
 enum Type { HEAD, TEXT, SHELF, SONG, TOP, BUTTONS, CODE, TOGGLE };
-enum Do { RETRY = 1, SIGNIN, SIGNOUT, TOSETTINGS, CLEAR, PLAY, SHUFFLE, FIELD, KIND, ENDLESS };
+enum Do { RETRY = 1, SIGNIN, SIGNOUT, TOSETTINGS, CLEAR, PLAY, SHUFFLE, FIELD, KIND, ENDLESS, TILE, GAMEGONE };
 struct Button { const char *text; int what, arg; };
 struct Row { Type type; const char *text = "", *more = "", *code = "", *qr = ""; const Node *item[24] = {}; int n = 0, col = 0, index = 0, h = 0; float slide = 0; bool on = false; Button b[6] = {}; };
 struct Page { Kind kind; char id[200] = "", title[300] = "", picture[700] = ""; Doc docs[64]; int docCount = 0; Row *rows = nullptr; int rowCount = 0, room = 0, focus = 0, serial = 0, total = 0, from = 0, number = -1, filter = 0; float scroll = 0; bool busy = false, whole = false, failed = false; double again = 0; };
@@ -92,7 +94,7 @@ Row &add(Page &p, Type type, int h) {
     if (p.rowCount == p.room) { const int more = p.room ? p.room * 2 : 32; auto *r = static_cast<Row *>(take(sizeof(Row) * size_t(more))); if (!r) return p.rows[p.rowCount - 1]; if (p.rowCount) memcpy(static_cast<void *>(r), p.rows, sizeof(Row) * size_t(p.rowCount)); give(p.rows); p.rows = r; p.room = more; }
     Row &r = *new (&p.rows[p.rowCount++]) Row{ type }; r.h = h; return r;
 }
-void words(Page &p, const char *s) { add(p, TEXT, 60).text = s; }
+void words(Page &p, const char *s) { const int h = draw::lines(s, 0, 0, 27, 0, W - 2 * kSide, 38, false); add(p, TEXT, h + 22).text = s; }
 void buttons(Page &p, Button a, Button b = {}, Button c = {}, Button d = {}, Button e = {}) { Row &r = add(p, BUTTONS, 96); for (const Button &x : { a, b, c, d, e }) if (x.text) r.b[r.n++] = x; }
 void ask(Page &p) {
     char path[900], a[620]; p.again = 0;
@@ -140,6 +142,8 @@ void arrived(Page &p, Doc d) {
         if (!in && (*str(r, "code") || num(r, "busy") != 0)) p.again = sys::now() + 2.5;
         add(p, HEAD, 84).text = tPlayback(); Row &t = add(p, TOGGLE, 88); t.text = tEndless(); t.n = 1; words(p, tGoesOn());
         if (*str(r, "phone")) { add(p, HEAD, 84).text = tPhone(); Row &c = add(p, CODE, 230); c.text = tPhoneText(); c.more = str(r, "phone"); c.code = str(r, "key"); c.qr = str(r, "phoneQr"); }
+        if (talk::at(r, "tile")) { const bool on = num(r, "tile") != 0; add(p, HEAD, 84).text = tTile(); words(p, on ? tTileOn() : tTileText()); if (*str(r, "tileWhy")) words(p, str(r, "tileWhy")); buttons(p, { on ? tTileGone() : tTileAdd(), TILE, !on }); }
+        if (num(r, "game") != 0) { add(p, HEAD, 84).text = tGame(); words(p, tGameBack()); buttons(p, { tGameGone(), GAMEGONE, 0 }); }
         static char about[200]; snprintf(about, sizeof(about), "yTUNE5 %s. %s: %s", str(r, "version"), tSound(), str(r, "sound")); words(p, about);
     }
     if (stay) { p.focus = focus; settle(p); if (p.rowCount) p.rows[p.focus].col = col < p.rows[p.focus].n ? col : 0; } else { p.focus = 0; settle(p); }
@@ -147,6 +151,7 @@ void arrived(Page &p, Doc d) {
 
 // ---- moving about
 bool big; int bigFocus = 3; char toast[200]; double toastUntil; bool dirty = true; int typing;
+bool closing;                                          // the app is on its way out, once ytune5.elf has said yes
 struct Menu { bool open = false; int focus = 0, n = 0, index = 0; bool queue = false; Node song; const Node *item = nullptr; char title[300]; } menu;
 void say(const char *s) { copy(toast, s); toastUntil = sys::now() + 3; dirty = true; }
 void show(Page *p) { page = p; if (!p->busy && (!p->docCount || p->failed || p->kind == SETTINGS || (p->kind == QUEUE && p->number != now_.number))) { if (p->kind == SEARCH && !p->rowCount) searchRows(*p); ask(*p); } dirty = true; }
@@ -165,6 +170,7 @@ void press(const Button &b) {
     switch (b.what) {
         case RETRY: ask(*page); break; case SIGNIN: post("/api/signin", print("{}"), nullptr, nullptr, true); if (page->kind != SETTINGS) to(3); break; case SIGNOUT: post("/api/signout", print("{}"), nullptr, nullptr, true); forget(tabs[0]); break;
         case CLEAR: act("clear", 0, "", true); break; case PLAY: playList(page->id, 0, "", false); break; case SHUFFLE: playList(page->id, 0, "", true); break;
+        case TILE: post("/api/tile", print("{\"on\":%d}", b.arg), nullptr, nullptr, true); break; case GAMEGONE: post("/api/game", print("{\"on\":0,\"inside\":1}"), "", nullptr); closing = true; break;
         case FIELD: typing = keyboard(tFind(), query) ? 1 : 0; if (!typing) say(tFailed()); break; case KIND: page->filter = b.arg; ask(*page); break; default: break;
     }
 }
@@ -203,7 +209,7 @@ void clock(char *b, size_t n, double s) { const int t = s > 0 ? int(s) : 0; if (
 void row(Page &p, Row &r, int y, bool on) {
     switch (r.type) {
         case HEAD: draw::text(r.text, kSide, y + r.h - 22, 34, kInk, Strong, W - 2 * kSide); break;
-        case TEXT: draw::text(r.text, kSide, y + 34, 27, kQuiet, draw::Text, W - 2 * kSide); break;
+        case TEXT: draw::lines(r.text, kSide, y + 34, 27, kQuiet, W - 2 * kSide, 38); break;
         case SHELF: { const float want = r.col > 5 ? float((r.col - 5) * (kTile + kGap)) : 0; if (fabsf(want - r.slide) > .5f) { r.slide += (want - r.slide) * .28f; dirty = true; } else r.slide = want;
             for (int i = 0; i < r.n; ++i) { const int x = kSide + i * (kTile + kGap) - int(r.slide); if (x > W || x < -kTile) continue; const Node *t = r.item[i]; const bool round = !strcmp(str(t, "kind"), "artist"), here = on && i == r.col; art(str(t, "picture"), x, y + 10, kTile, round ? kTile / 2 : 14); if (here) draw::ring({ x - 8, y + 2, kTile + 16, kTile + 16 }, kInk, 5, round ? kTile / 2 + 8 : 21); const uint32_t c = !strcmp(str(t, "id"), now_.id) && now_.any ? kHot : here ? 0xffffffff : kInk; draw::text(str(t, "title"), x, y + kTile + 48, 26, c, Strong, kTile); draw::text(str(t, "detail"), x, y + kTile + 80, 22, kQuiet, draw::Text, kTile); } break; }
         case SONG: { const Node *s = r.item[0]; const bool plays = now_.any && !strcmp(str(s, "id"), now_.id) && (p.kind != QUEUE || r.index == now_.index); if (on) { draw::fill({ kSide - 16, y + 2, W - 2 * kSide + 32, 84 }, kRaised, 14); draw::ring({ kSide - 16, y + 2, W - 2 * kSide + 32, 84 }, kInk, 4, 14); } int x = kSide; if (r.index >= 0) { char n[16]; snprintf(n, sizeof(n), "%d", r.index + 1); draw::text(n, x + 56 - draw::width(n, 24), y + 53, 24, plays ? kHot : kQuiet); x += 84; } art(str(s, "picture"), x, y + 12, 64, 8); x += 88; const char *who = *str(s, "artist") ? str(s, "artist") : str(s, "detail"); draw::text(str(s, "title"), x, y + 39, 27, plays ? kHot : kInk, Strong, W - kSide - 140 - x); draw::text(who, x, y + 70, 22, kQuiet, draw::Text, W - kSide - 140 - x); const char *l = str(s, "length"); draw::text(l, W - kSide - 8 - draw::width(l, 24), y + 53, 24, kQuiet); break; }
@@ -254,7 +260,7 @@ bool start() {
 }
 bool frame(uint32_t pressed, uint32_t repeated) {
     static bool first = true, away = false; static double drawn = 0; pthread_mutex_lock(&m); const int was = now_.number; const bool out = gone > 2;
-    if (fresh) { char old[64]; copy(old, now_.id); now_ = heard; fresh = false; dirty = true; } Load done[8]; int n = 0; for (Load &l : loads) if (l.used && l.done) { done[n++] = l; l.used = false; } if (said) { const char *s = said; said = nullptr; say(s); } const bool redo = reload; reload = false; pthread_mutex_unlock(&m);
+    if (fresh) { char old[64]; copy(old, now_.id); now_ = heard; fresh = false; dirty = true; } Load done[8]; int n = 0; for (Load &l : loads) if (l.used && l.done) { done[n++] = l; l.used = false; } if (left && closing) { if (left > 0) sys::leave("taken off the home screen"); closing = false; left = 0; } if (said) { const char *s = said; said = nullptr; say(s); } const bool redo = reload; reload = false; pthread_mutex_unlock(&m);
     if (first) { first = false; show(&tabs[0]); }
     if (away && !out) { covers::again(); if (!page->busy) ask(*page); dirty = true; } if (away != out) dirty = true; away = out;
     for (int i = 0; i < n; ++i) { if (done[i].page && done[i].page->serial == done[i].serial) { if (menu.open && done[i].page == page) menu.open = false; arrived(*done[i].page, done[i].doc); } else talk::drop(done[i].doc); dirty = true; }

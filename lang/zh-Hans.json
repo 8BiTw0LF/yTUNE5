@@ -84,5 +84,7 @@
 "gameText": "将 yTUNE5 作为独立应用添加到“游戏”中，专为手柄设计。需要 ShadowMountPlus 或其他能显示 /data/homebrew 中应用的工具。打开它会关闭正在运行的游戏。",
 "gameOn": "应用位于 /data/homebrew，稍后会出现在“游戏”中。",
 "gameAdd": "添加应用",
-"gameGone": "移除应用"
+"gameGone": "移除应用",
+"gameSwap": "首次打开后，“媒体”中的图标会消失。",
+"gameBack": "“媒体”中的图标会恢复，此应用会关闭。"
 }

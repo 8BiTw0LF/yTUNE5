@@ -122,7 +122,12 @@ Answer Api::post(const Ask &q) {
     else if (q.path == "/api/signin") { service_.signIn(); ok = true; }
     else if (q.path == "/api/signout") { service_.signOut(); std::lock_guard l(m_); home_.clear(); homeWhen_ = -1e9; lists_.clear(); ok = true; }
     else if (q.path == "/api/tile" && q.here) { std::string why; ok = num(j, "on") != 0 ? console::addTile(kPort, why) : console::removeTile(why); std::lock_guard l(m_); tileWhy_ = why; }
-    else if (q.path == "/api/game" && q.here) { std::string why; ok = num(j, "on") != 0 ? game::add(why) : game::remove(why); std::lock_guard l(m_); gameWhy_ = why; }
+    else if (q.path == "/api/game" && q.here) { std::string why; const bool inside = num(j, "inside") != 0;
+        if (num(j, "on") != 0) ok = game::add(why);
+        else if (!console::addTile(kPort, why)) ok = false;            // never without either of them
+        else if (!inside) ok = game::remove(why); else { ok = true; std::thread([] { std::this_thread::sleep_for(std::chrono::seconds(8)); std::string no; game::remove(no); }).detach(); }       // the app asks for it itself, and closes first
+        std::lock_guard l(m_); gameWhy_ = why; }
+    else if (q.path == "/api/app" && q.here) { ok = true; if (game::opened() && console::tile()) std::thread([this] { std::string why; const bool gone = console::removeTile(why); logLine("game: opened for the first time; the tile under Media: %s", gone ? "gone" : why.c_str()); std::lock_guard l(m_); tileWhy_ = why; }).detach(); }
     else if (q.path == "/api/log" && q.here) { logLine("card: %s", str(j, "text", 900).c_str()); ok = true; }
     return { ok ? 200 : 400, ok ? "{\"ok\":true}" : "{\"ok\":false}" };
 }

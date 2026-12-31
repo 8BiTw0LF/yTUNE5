@@ -84,5 +84,7 @@
 "gameText": "Lisää yTUNE5:n omaksi sovellukseksi Pelit-osioon, ohjaimelle suunniteltuna. Se vaatii ShadowMountPlusin tai jonkin muun, joka näyttää sovellukset kansiosta /data/homebrew. Avaaminen sulkee käynnissä olevan pelin.",
 "gameOn": "Sovellus on kansiossa /data/homebrew ja ilmestyy hetken kuluttua Pelit-osioon.",
 "gameAdd": "Lisää sovellus",
-"gameGone": "Poista sovellus"
+"gameGone": "Poista sovellus",
+"gameSwap": "Kun se avataan ensimmäisen kerran, Media-osion kuvake poistuu.",
+"gameBack": "Media-osion kuvake palaa, ja tämä sovellus sulkeutuu."
 }

@@ -84,5 +84,7 @@
 "gameText": "Legger til yTUNE5 som en egen app under Spill, laget for kontrolleren. Det krever ShadowMountPlus eller noe annet som viser apper fra /data/homebrew. Når du åpner den, lukkes spillet du er i.",
 "gameOn": "Appen ligger i /data/homebrew og dukker opp under Spill etter et øyeblikk.",
 "gameAdd": "Legg til appen",
-"gameGone": "Fjern appen"
+"gameGone": "Fjern appen",
+"gameSwap": "Første gang den åpnes, forsvinner ikonet under Medier.",
+"gameBack": "Ikonet under Medier kommer tilbake, og denne appen lukkes."
 }

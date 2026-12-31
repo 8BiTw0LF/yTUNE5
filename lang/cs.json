@@ -84,5 +84,7 @@
 "gameText": "Přidá yTUNE5 jako samostatnou aplikaci do části Hry, určenou pro ovladač. Vyžaduje ShadowMountPlus nebo jiný nástroj, který zobrazuje aplikace z /data/homebrew. Její otevření zavře spuštěnou hru.",
 "gameOn": "Aplikace je v /data/homebrew a za chvíli se objeví v části Hry.",
 "gameAdd": "Přidat aplikaci",
-"gameGone": "Odebrat aplikaci"
+"gameGone": "Odebrat aplikaci",
+"gameSwap": "Po prvním otevření ikona v části Média zmizí.",
+"gameBack": "Ikona v části Média se vrátí a tato aplikace se zavře."
 }

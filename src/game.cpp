@@ -48,6 +48,10 @@ static bool lay(std::string &why) {
 bool can() { for (int i = 0; i < kFileCount; ++i) if (std::strcmp(kFiles[i].name, "eboot.bin") == 0) return true; return false; }
 bool there() { return is(folder() + "sce_sys/param.json"); }
 bool add(std::string &why) { std::lock_guard l(work); if (!can()) { why = "eboot.bin"; return false; } return lay(why); }
+bool opened() {                                        // (the mark is empty until then)
+    std::lock_guard l(work); struct stat s; if (stat(mark().c_str(), &s) != 0 || s.st_size > 0) return false;
+    const int d = open(mark().c_str(), O_WRONLY); if (d < 0) return false; const bool ok = write(d, "opened\n", 7) == 7; close(d); return ok;
+}
 bool remove(std::string &why) {
     std::lock_guard l(work); unlink(mark().c_str()); if (!there()) return true;
     std::string no; if (!console::uninstall(kId, no)) logLine("game: it was not on the home screen, or stays there: %s", no.c_str());

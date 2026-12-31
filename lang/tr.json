@@ -84,5 +84,7 @@
 "gameText": "yTUNE5’i Oyunlar altına, kontrol cihazı için yapılmış ayrı bir uygulama olarak ekler. ShadowMountPlus veya /data/homebrew içindeki uygulamaları gösteren başka bir araç gerekir. Açıldığında çalışan oyun kapanır.",
 "gameOn": "Uygulama /data/homebrew içinde ve birazdan Oyunlar altında görünür.",
 "gameAdd": "Uygulamayı ekle",
-"gameGone": "Uygulamayı kaldır"
+"gameGone": "Uygulamayı kaldır",
+"gameSwap": "İlk açılışta Medya altındaki simge kaybolur.",
+"gameBack": "Medya altındaki simge geri gelir ve bu uygulama kapanır."
 }

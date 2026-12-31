@@ -84,5 +84,7 @@
 "gameText": "Thêm yTUNE5 thành một ứng dụng riêng trong mục Trò chơi, thiết kế cho tay cầm. Cần có ShadowMountPlus hoặc công cụ khác hiển thị ứng dụng từ /data/homebrew. Khi mở ứng dụng, trò chơi đang chạy sẽ đóng.",
 "gameOn": "Ứng dụng nằm trong /data/homebrew và sẽ xuất hiện trong mục Trò chơi sau giây lát.",
 "gameAdd": "Thêm ứng dụng",
-"gameGone": "Xóa ứng dụng"
+"gameGone": "Xóa ứng dụng",
+"gameSwap": "Khi mở lần đầu, biểu tượng trong mục Phương tiện sẽ biến mất.",
+"gameBack": "Biểu tượng trong mục Phương tiện sẽ trở lại và ứng dụng này sẽ đóng."
 }

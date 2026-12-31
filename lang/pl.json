@@ -84,5 +84,7 @@
 "gameText": "Dodaje yTUNE5 jako osobną aplikację w sekcji Gry, przystosowaną do kontrolera. Wymaga ShadowMountPlus lub innego narzędzia, które pokazuje aplikacje z /data/homebrew. Otwarcie jej zamyka uruchomioną grę.",
 "gameOn": "Aplikacja jest w /data/homebrew i za chwilę pojawi się w sekcji Gry.",
 "gameAdd": "Dodaj aplikację",
-"gameGone": "Usuń aplikację"
+"gameGone": "Usuń aplikację",
+"gameSwap": "Po pierwszym otwarciu ikona w sekcji Multimedia znika.",
+"gameBack": "Ikona w sekcji Multimedia wróci, a ta aplikacja się zamknie."
 }

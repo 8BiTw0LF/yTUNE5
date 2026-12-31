@@ -21,6 +21,7 @@ char *file(const char *path, size_t &size) { FILE *f = fopen(path, "rb"); if (!f
 static std::string own(const char *n) { const char *d = getenv("APP_DATA"); return std::string(d ? d : "/tmp") + "/" + n; }
 void keep(const char *n, const char *d, size_t size) { if (FILE *f = fopen(own(n).c_str(), "wb")) { fwrite(d, 1, size, f); fclose(f); } }
 char *kept(const char *n, size_t &size) { return file(own(n).c_str(), size); }
+void leave(const char *why) { log("left: %s", why); _exit(0); }
 bool thread(void *(*run)(void *), void *with) { pthread_t t; if (pthread_create(&t, nullptr, run, with)) return false; pthread_detach(t); return true; }
 bool keyboard(const char *, const char *) { state = 1; return true; }
 int keyboardSays(char *t, size_t room) { snprintf(t, room, "%s", typed.c_str()); return state; }

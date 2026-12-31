@@ -84,5 +84,7 @@
 "gameText": "컨트롤러에 맞춘 별도 앱으로 yTUNE5를 게임에 추가합니다. ShadowMountPlus 또는 /data/homebrew의 앱을 표시하는 다른 도구가 필요합니다. 앱을 열면 실행 중인 게임이 종료됩니다.",
 "gameOn": "앱은 /data/homebrew에 있으며 잠시 후 게임에 표시됩니다.",
 "gameAdd": "앱 추가",
-"gameGone": "앱 삭제"
+"gameGone": "앱 삭제",
+"gameSwap": "처음 열면 미디어의 아이콘이 사라집니다.",
+"gameBack": "미디어의 아이콘이 돌아오고 이 앱은 종료됩니다."
 }

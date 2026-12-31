@@ -84,5 +84,7 @@
 "gameText": "Adaugă yTUNE5 ca aplicație separată în Jocuri, făcută pentru controler. Are nevoie de ShadowMountPlus sau de altceva care afișează aplicațiile din /data/homebrew. Deschiderea ei închide jocul în curs.",
 "gameOn": "Aplicația este în /data/homebrew și apare în Jocuri în câteva momente.",
 "gameAdd": "Adaugă aplicația",
-"gameGone": "Elimină aplicația"
+"gameGone": "Elimină aplicația",
+"gameSwap": "La prima deschidere, pictograma din Media dispare.",
+"gameBack": "Pictograma din Media revine, iar această aplicație se închide."
 }

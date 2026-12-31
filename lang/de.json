@@ -84,5 +84,7 @@
 "gameText": "Fügt yTUNE5 als eigene App unter „Spiele“ hinzu, gemacht für den Controller. Dafür wird ShadowMountPlus oder etwas anderes benötigt, das Apps aus /data/homebrew anzeigt. Beim Öffnen wird das laufende Spiel geschlossen.",
 "gameOn": "Die App liegt in /data/homebrew und erscheint nach einem Moment unter „Spiele“.",
 "gameAdd": "App hinzufügen",
-"gameGone": "App entfernen"
+"gameGone": "App entfernen",
+"gameSwap": "Beim ersten Öffnen verschwindet die Kachel unter „Medien“.",
+"gameBack": "Die Kachel unter „Medien“ kommt zurück, und diese App wird geschlossen."
 }

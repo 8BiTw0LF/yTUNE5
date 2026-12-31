@@ -84,5 +84,7 @@
 "gameText": "Ajoute yTUNE5 comme application à part sous Jeux, conçue pour la manette. Il faut ShadowMountPlus ou un autre outil qui affiche les applications de /data/homebrew. L’ouvrir ferme le jeu en cours.",
 "gameOn": "L’application est dans /data/homebrew et apparaît sous Jeux après un instant.",
 "gameAdd": "Ajouter l’application",
-"gameGone": "Retirer l’application"
+"gameGone": "Retirer l’application",
+"gameSwap": "À sa première ouverture, l’icône sous Multimédia disparaît.",
+"gameBack": "L’icône sous Multimédia revient et cette application se ferme."
 }

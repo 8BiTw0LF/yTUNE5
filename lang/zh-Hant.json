@@ -84,5 +84,7 @@
 "gameText": "將 yTUNE5 作為獨立應用程式加入「遊戲」，專為控制器設計。需要 ShadowMountPlus 或其他能顯示 /data/homebrew 中應用程式的工具。開啟它會關閉正在執行的遊戲。",
 "gameOn": "應用程式位於 /data/homebrew，稍後會出現在「遊戲」中。",
 "gameAdd": "加入應用程式",
-"gameGone": "移除應用程式"
+"gameGone": "移除應用程式",
+"gameSwap": "首次開啟後，「媒體」中的圖示會消失。",
+"gameBack": "「媒體」中的圖示會恢復，此應用程式會關閉。"
 }

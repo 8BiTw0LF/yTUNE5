@@ -84,5 +84,7 @@
 "gameText": "Menambahkan yTUNE5 sebagai aplikasi tersendiri di Game, dibuat untuk kontroler. Butuh ShadowMountPlus atau alat lain yang menampilkan aplikasi dari /data/homebrew. Membukanya akan menutup game yang sedang berjalan.",
 "gameOn": "Aplikasi ada di /data/homebrew dan sebentar lagi muncul di Game.",
 "gameAdd": "Tambahkan aplikasi",
-"gameGone": "Hapus aplikasi"
+"gameGone": "Hapus aplikasi",
+"gameSwap": "Saat pertama kali dibuka, ikon di Media akan hilang.",
+"gameBack": "Ikon di Media akan kembali dan aplikasi ini akan ditutup."
 }

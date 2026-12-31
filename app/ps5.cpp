@@ -106,7 +106,7 @@ static uint32_t held() {
     static const struct { uint32_t is, key; } keys[] = { { 0x10, Up }, { 0x40, Down }, { 0x80, Left }, { 0x20, Right }, { 0x4000, Cross }, { 0x2000, Circle }, { 0x8000, Square }, { 0x1000, Triangle }, { 0x400, L1 }, { 0x800, R1 }, { 0x100, L2 }, { 0x200, R2 }, { 8, Options }, { 0x100000, Touch } };
     uint32_t k = 0; for (const auto &e : keys) if (p.buttons & e.is) k |= e.key; const int x = p.lx - 128, y = p.ly - 128; const auto on = [&](int v, uint32_t key) { return v > (stick & key ? 45 : 80) ? key : 0u; }; stick = on(-x, Left) | on(x, Right) | on(-y, Up) | on(y, Down); return k | stick;
 }
-[[noreturn]] static void leave(const char *why) { log("%s", why); sceSystemServiceLoadExec("exit", nullptr); for (;;) usleep(1000000); }
+[[noreturn]] void leave(const char *why) { log("%s", why); sceSystemServiceLoadExec("exit", nullptr); for (;;) usleep(1000000); }
 }
 int main() {
     using namespace sys; rename("/download0/log.txt", "/download0/log.before.txt"); out = open("/download0/log.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644); log("the app starts");

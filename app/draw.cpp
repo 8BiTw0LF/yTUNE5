@@ -83,18 +83,19 @@ void icon(const char *path, int x, int y, int size, uint32_t c) {
 
 // ---- text: the app's own font, and the console's for other scripts
 struct Font { stbtt_fontinfo f; bool good; };
-static Font own[2], other[4]; static bool looked;
+static Font own[2], other[4];
 struct Glyph { uint32_t what = 0; uint8_t *m = nullptr; int16_t w = 0, h = 0, x = 0, y = 0; float step = 0; };
 static Glyph *glyphs; static constexpr uint32_t kGlyphs = 4096; static uint32_t glyphCount;
 static bool open(Font &f, const char *folder, const char *name) { char p[200]; snprintf(p, sizeof(p), "%s%s", folder, name); size_t n = 0; char *d = sys::file(p, n); const auto *b = reinterpret_cast<const uint8_t *>(d); f.good = d && n > 1000 && stbtt_GetFontOffsetForIndex(b, 0) >= 0 && stbtt_InitFont(&f.f, b, stbtt_GetFontOffsetForIndex(b, 0)); if (!f.good) { sys::log("font: %s cannot be used", p); sys::give(d); } return f.good; }
-bool start() { glyphs = static_cast<Glyph *>(sys::take(sizeof(Glyph) * kGlyphs)); if (!glyphs) return false; memset(static_cast<void *>(glyphs), 0, sizeof(Glyph) * kGlyphs); return open(own[0], sys::fonts, "figtree-500.ttf") && open(own[1], sys::fonts, "figtree-600.ttf"); }
+bool start() { glyphs = static_cast<Glyph *>(sys::take(sizeof(Glyph) * kGlyphs)); if (!glyphs) return false; memset(static_cast<void *>(glyphs), 0, sizeof(Glyph) * kGlyphs); const char *const names[] = { "SSTJpPro-Regular.otf", "YoonGothicProSIE760.otf", "DFHEI5-SONY.ttf", "SSTThai-Roman.otf" }; for (int k = 0; k < 4; ++k) open(other[k], "/preinst/common/font/", names[k]); return open(own[0], sys::fonts, "figtree-500.ttf") && open(own[1], sys::fonts, "figtree-600.ttf"); }
+static uint32_t next(const char *&s);
+bool can(const char *s) { while (*s) { const uint32_t cp = next(s); if (cp <= 0x20 || stbtt_FindGlyphIndex(&own[0].f, int(cp))) continue; bool any = false; for (const Font &o : other) any |= o.good && stbtt_FindGlyphIndex(&o.f, int(cp)); if (!any) return false; } return true; }
 static const Glyph &glyph(uint32_t cp, int size, Face face) {
     static Glyph none; const uint32_t what = cp | uint32_t(size) << 21 | uint32_t(face) << 30 | 1u << 31; uint32_t i = what * 2654435761u >> 20;
     for (; glyphs[i].what; i = (i + 1) & (kGlyphs - 1)) if (glyphs[i].what == what) return glyphs[i];
     if (glyphCount > kGlyphs * 3 / 4) { for (uint32_t k = 0; k < kGlyphs; ++k) sys::give(glyphs[k].m); memset(static_cast<void *>(glyphs), 0, sizeof(Glyph) * kGlyphs); glyphCount = 0; i = what * 2654435761u >> 20; }
     const Font *f = &own[face]; int g = stbtt_FindGlyphIndex(&f->f, int(cp));
     if (!g && cp > 0x7e) {
-        if (!looked) { looked = true; const char *const names[] = { "SSTJpPro-Regular.otf", "YoonGothicProSIE760.otf", "DFHEI5-SONY.ttf", "SSTThai-Roman.otf" }; for (int k = 0; k < 4; ++k) open(other[k], "/preinst/common/font/", names[k]); }
         for (const Font &o : other) if (o.good && (g = stbtt_FindGlyphIndex(&o.f, int(cp)))) { f = &o; break; }
     }
     Glyph &q = glyphs[i]; q.what = what; ++glyphCount; if (!g) { if (cp > 0x20) { q.step = 0; } return q; }
@@ -112,8 +113,10 @@ int text(const char *s, int x, int y, int size, uint32_t c, Face f, int most) {
     while (*s) if (!put(next(s))) { put(0x2026); break; }
     return int(at + .5f);
 }
-int lines(const char *s, int x, int y, int size, uint32_t c, int most, int gap) {
-    char l[512]; while (*s) { size_t good = 0, n = 0; while (s[n] && n < sizeof(l) - 1) { ++n; if (s[n] && s[n] != ' ') continue; memcpy(l, s, n); l[n] = 0; if (good && width(l, size) > most) break; good = n; if (!s[n]) break; } if (!good) good = n; memcpy(l, s, good); l[good] = 0; text(l, x, y, size, c); y += gap; s += good; while (*s == ' ') ++s; } return y;
+int lines(const char *s, int x, int y, int size, uint32_t c, int most, int gap, bool show) {        // broken at a space, or anywhere in the scripts that have none
+    char l[600]; while (*s) {
+        const char *p = s, *good = nullptr; float w = 0; while (*p && p - s < 590) { const char *from = p; const uint32_t cp = next(p); w += glyph(cp, size, Text).step; if (w > float(most) && from > s) { p = from; break; } if (cp == ' ' || (cp >= 0x0e00 && cp < 0x0e80) || cp >= 0x2e80) good = p; if (!*p) good = p; }
+        if (!good) good = p; const size_t n = size_t(good - s); memcpy(l, s, n); l[n] = 0; if (show) text(l, x, y, size, c); y += gap; s = good; while (*s == ' ') ++s; } return y;
 }
 
 // ---- pictures
