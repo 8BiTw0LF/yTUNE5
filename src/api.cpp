@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <thread>
@@ -69,7 +70,21 @@ bool Api::playList(const std::string &id, size_t index, const std::string &song,
     return true;
 }
 
+// Covers for the app under Games, which has no browser to fetch them. Only from where YouTube keeps its pictures.
+Answer Api::picture(std::string u) {
+    const std::string host = u.compare(0, 8, "https://") == 0 ? u.substr(8, u.find_first_of("/?#:@\\", 8) - 8) : ""; bool known = false; for (const char *e : { ".googleusercontent.com", ".ytimg.com", ".ggpht.com" }) { const std::string end = e; known |= host.size() > end.size() && host.compare(host.size() - end.size(), end.size(), end) == 0; }
+    if (!known || u.size() > 2000 || u[8 + host.size()] != '/') return { 404, "{}" };
+    if (const size_t w = u.find("/vi_webp/"); w != std::string::npos) { u.replace(w, 9, "/vi/"); if (const size_t e = u.find(".webp"); e != std::string::npos) u.replace(e, 5, ".jpg"); }
+    const auto kind = [](const std::string &b) { return b.compare(0, 3, "\xff\xd8\xff") == 0 ? "image/jpeg" : b.compare(0, 4, "\x89PNG") == 0 ? "image/png" : ""; };
+    { std::lock_guard l(pictures_); for (auto i = kept_.begin(); i != kept_.end(); ++i) if (i->first == u) { kept_.splice(kept_.begin(), kept_, i); return { 200, i->second, kind(i->second), "", true }; } }
+    vey::net::Request r; r.url = u; if (const char *t = std::getenv("VEYAMUX_TUBE")) r.url = std::string(t) + "/picture?u=" + vey::net::escape(u);
+    vey::net::Reply a = vey::net::fetch(r); if (!a.ok() || !*kind(a.body) || a.body.size() > (4u << 20)) return { 502, "{}" };
+    std::lock_guard l(pictures_); keptSize_ += a.body.size(); kept_.emplace_front(u, a.body); while (keptSize_ > (12u << 20)) { keptSize_ -= kept_.back().second.size(); kept_.pop_back(); }
+    return { 200, a.body, kind(a.body), "", true };
+}
+
 Answer Api::get(const Ask &q) {
+    if (q.path == "/api/picture") return q.here ? picture(q.arg("u")) : Answer{ 404, "{}" };
     if (q.path == "/api/now") {
         const Player::Now n = player_.now(); J j = { { "any", n.any }, { "active", n.active }, { "paused", n.paused }, { "looking", n.looking }, { "index", n.index }, { "total", n.total }, { "at", int64_t(n.at * 1000) }, { "length", int64_t(n.length * 1000) }, { "shuffle", n.shuffle }, { "repeat", n.repeat }, { "endless", n.endless }, { "volume", n.volume }, { "list", n.list }, { "name", n.name }, { "error", n.error }, { "number", n.number } };
         if (n.any) { j["song"] = of(n.song); j["liked"] = service_.saved(n.song.id); } return { 200, dump(j) };

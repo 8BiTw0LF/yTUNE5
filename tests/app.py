@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The program as the page and the card use it, against the made-up YouTube: app.py http://127.0.0.1:8960 YOUTUBE.LOG DATA"""
-import http.client, json, pathlib, sys, time, urllib.error, urllib.request
+import http.client, json, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
 base, log, data = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]); failed = 0
 def ask(p, body=None, head={'X-Music': '1'}):
     try:
@@ -28,6 +28,7 @@ a = ask('/api/list?id=MPREalbum1'); ok('an album has its artist and cover', a['t
 ok('a list that is not there', ask('/api/list?id=PLnothing') == 502); ok('an id that is none', ask('/api/list?id=../../x') == 502)
 s = ask('/api/search?q=blue%20%C3%A6'); ok('search', s['shelves'][0]['tiles'][0]['title'] == 'Found blue æ', s); ok('nothing found', ask('/api/search?q=nothing')['shelves'] == [])
 
+cover = lambda u: ask('/api/picture?u='+urllib.parse.quote(u, safe='')); ok('a cover for the app under Games', cover(kinds['Hits']['picture'])[:4] == b'\x89PNG'); ok('but nothing from elsewhere', all(cover(u) == 404 for u in ('https://evil.example/a', 'http://lh3.googleusercontent.com/a', 'https://evil.example#.ytimg.com/', 'https://a@evil.example/.ytimg.com', 'https://ytimg.com.evil.example/a', 'file:///etc/passwd')))
 ok('a list plays from its third song', ask('/api/play', {'list': 'PLpublic', 'index': 2, 'id': 'song0000002'}) == {'ok': True}); n = until(lambda n: n['at'] > 300); ok('it is heard', sid(n) == 'song0000002' and n['index'] == 2 and n['total'] == 131 and n['list'] == 'PLpublic' and n['name'] == 'Hits' and n['active'], n); ok('its length is the real one', abs(n['length']-24000) < 100, n['length'])
 do('next'); n = until(lambda n: sid(n) == 'song0000003' and n['at'] > 200); ok('next', sid(n) == 'song0000003'); do('prev'); n = until(lambda n: sid(n) == 'song0000002' and n['at'] > 100); ok('previous', sid(n) == 'song0000002')
 do('seek', 15000); n = until(lambda n: n['at'] > 15200 and not n['looking']); ok('seeking', 15000 < n['at'] < 17500, n['at']); do('pause'); a = ask('/api/now'); time.sleep(.6); b = ask('/api/now'); ok('paused stays where it is', b['paused'] and a['at'] == b['at'] and b['active'], (a['at'], b['at']))
