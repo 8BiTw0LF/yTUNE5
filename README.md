@@ -3,8 +3,11 @@
 
 YouTube Music without advertisements in the PS5's own music card, and as an app on the home screen. **[Download `ytune5.elf`](ytune5.elf)**. The music goes on over any game.
 
-> **Status: 0.1.1, first tries.** On a PS5 Pro with 14.42 it starts, and the card's script and the sound's helper get in. The rest has not been confirmed on a console. Everything that can be tried on a PC is (`tests/run.sh`), against a made-up YouTube. The parts it is built on are confirmed by others: the
-> card's hook on 9.20 to 14.42, the sound on 14.40, the card without the Spotify app on 13.20.
+<p align="center"><img src="docs/app.jpg" width="860" alt="The app: shelves of playlists and albums, and what plays at the bottom"></p>
+<p align="center"><img src="docs/card.jpg" height="300" alt="yTUNE5 in the PS5's own music card, with a song playing and its shelves on the left"> <img src="docs/small.jpg" height="300" alt="The small player in the Control Center"> <img src="docs/phone.jpg" height="300" alt="The same app on a phone"></p>
+
+> **Works on a PS5 Pro with firmware 14.42** (0.1.1): the app, the sound, the music card, the small player and the page on a phone. Other firmwares have not been tried: the parts it is built on are
+> confirmed by others from 9.20 (the card's hook) and on 14.40 (the sound).
 
 ## What it does
 - **In the music card** (PS button → Music): your playlists, albums and liked songs, and what YouTube Music suggests. Shuffle play, seeking, repeat, volume, the heart, and the small player.
@@ -27,7 +30,7 @@ Load it again after each restart of the console, or put it in your payload manag
 |---|---|
 | The card shows nothing, or its buttons do nothing | Send `/data/ytune5/log.txt`. Lines that begin with `card:` say what the card asked for |
 | No sound | *Settings* shows the state at the bottom. The helper's own log is `/data/ytune5/shell/worker.log` |
-| The small player in the Control Center does not come | Make an empty file `/data/ytune5/entry` and load the ELF again: then the music is also entered in the console's own quick menu. Experimental; if the menus crash soon after, the file is deleted again |
+| The small player in the Control Center does not come | Make an empty file `/data/ytune5/entry` and load the ELF again: then the music is also entered in the console's own quick menu, where the firmware is recognised (14.42 is not, and does not need it). Experimental; if the menus crash soon after, the file is deleted again |
 | The app is not under Media | `log.txt` has a line `console: the tile under Media`, with the reason |
 | The menus are stuck | Hold the power button until the second beep. Nothing is changed for good: without the ELF everything is as before |
 
