@@ -26,7 +26,7 @@ const mc = (p) => card('music/v2/mc/' + p), uri = encodeURIComponent, last = (na
   const home = await mc('homeCard?partner=spotify'); ok('the shelves', home.strands[0].name === 'Your playlists' && home.strands.some((s) => s.cards.some((c) => c.name === 'Hits' && c.metadata.partnerOffers[0].contextUri === 'spotify:playlist:PLpublic' && c.songCount > 0)) && !JSON.stringify(home).includes('Somebody'), home.strands.map((s) => s.name));
   const strand = await mc('strands/lists?partner=spotify&offset=0&limit=10'); ok('one shelf', strand.cards.length === 2 && strand.cards[0].id === 'LM', strand);
   const list = await mc('cards/PLpublic?partner=spotify&offset=0&limit=30&uri=' + uri('spotify:playlist:PLpublic')), rows = list.strands[0].cards;
-  ok('a list with shuffle play first', list.total === 131 && rows.length === 31 && rows[0].name === 'Shuffle play' && rows[3].name === 'Song 2' && rows[3].metadata.partnerOffers[0].contextUri === 'spotify:playlist:PLpublic#vm:2' && rows[3].metadata.runLength === 187, rows[3]);
+  ok('a list with shuffle play first', list.total === 131 && rows.length === 31 && rows[0].name === 'Shuffle' && rows[3].name === 'Song 2' && rows[3].metadata.partnerOffers[0].contextUri === 'spotify:playlist:PLpublic#vm:2' && rows[3].metadata.runLength === 187, rows[3]);
   ok('its end, with the last song', (await mc('cards/PLpublic?partner=spotify&offset=100&limit=30&uri=' + uri('spotify:playlist:PLpublic'))).strands[0].cards.length === 31);
   ok('an album', (await mc('cards/MPREalbum1?partner=spotify&offset=0&limit=30&uri=' + uri('spotify:album:MPREalbum1'))).strands[0].cards[1].metadata.artists[0] === 'The band');
 

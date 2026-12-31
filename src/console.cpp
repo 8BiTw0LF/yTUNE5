@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The tile and the message with a button are done as in YT Music for PS5 (fynnnnnnn/homebrew, GPL-3.0), after miami-ytradio and BrowserPS5.
 #include "console.h"
+#include "words.h"
 
 #include <cstdio>
 #include <cstring>
@@ -27,7 +28,7 @@ static std::string message(const std::string &title, const std::string &text, in
         "&param=" + vey::net::escape(J{ { "url", own + "/?beside=1" }, { "userAgent", "" }, { "enableSplitScreen", true }, { "enablePinP", true } }.dump());
     const J icon = { { "type", "Url" }, { "parameters", { { "url", own + "/icon.png" } } } }; char when[40]; const time_t now = time(nullptr); tm t{}; gmtime_r(&now, &t); strftime(when, sizeof(when), "%Y-%m-%dT%H:%M:%S.000Z", &t);
     return J{ { "rawData", { { "viewTemplateType", "InteractiveToastTemplateB" }, { "channelType", "Downloads" }, { "useCaseId", "IDC" }, { "toastOverwriteType", "Always" }, { "isImmediate", true }, { "priority", 100 },
-        { "viewData", { { "icon", icon }, { "message", { { "body", title } } }, { "subMessage", { { "body", text } } }, { "actions", J::array({ { { "actionName", language() == 1 ? "Åbn" : "Open" }, { "actionType", "DeepLink" }, { "defaultFocus", true }, { "parameters", { { "actionUrl", link } } } } }) } } },
+        { "viewData", { { "icon", icon }, { "message", { { "body", title } } }, { "subMessage", { { "body", text } } }, { "actions", J::array({ { { "actionName", speak::say("open") }, { "actionType", "DeepLink" }, { "defaultFocus", true }, { "parameters", { { "actionUrl", link } } } } }) } } },
         { "platformViews", { { "previewDisabled", { { "viewData", { { "icon", icon }, { "message", { { "body", title } } } } } } } } } } }, { "createdDateTime", when }, { "localNotificationId", std::to_string(static_cast<long long>(now)) } }.dump();
 }
 static std::string about(int port) {                    // param.json of the tile
@@ -51,7 +52,9 @@ int sceAppInstUtilInitialize(void);
 int sceAppInstUtilTerminate(void);
 int sceAppInstUtilAppInstallAll(void *);
 }
-int language() { int v = -1; if (sceSystemServiceParamGetInt(1, &v) != 0) return 0; switch (v) { case 14: return 1; case 4: return 2; case 3: case 20: return 3; case 2: case 22: return 4; case 13: return 5; case 15: return 6; case 8: return 7; default: return 0; } }
+int language() {                                       // the console's numbers: ja en fr es de it nl pt ru ko zh-Hant zh-Hans fi sv da no pl pt-BR en-GB tr es-419 ar fr-CA cs hu el ro th vi id
+    static const signed char ours[] = { 19, 0, 4, 3, 2, 8, 9, 10, 7, 20, 22, 21, 12, 5, 1, 6, 13, 11, 0, 17, 3, 26, 4, 14, 15, 18, 16, 23, 24, 25 }; int v = -1; return sceSystemServiceParamGetInt(1, &v) == 0 && v >= 0 && v < int(sizeof(ours)) ? ours[v] : 0;
+}
 void say(const std::string &t) { Request r{}; std::snprintf(r.text, 1024, "%s", t.c_str()); sceKernelSendNotificationRequest(0, &r, sizeof(r), 0); }
 // looked up while running, so that a firmware without it still starts the program
 static intptr_t function(const char *lib, const char *name) { uint32_t h = 0; if (kernel_dynlib_handle(getpid(), lib, &h) || !h) return 0; intptr_t f = kernel_dynlib_dlsym(getpid(), h, name); char nid[12] = {}; if (!f && nid_encode(name, nid)) f = kernel_dynlib_resolve(getpid(), h, nid); return f; }

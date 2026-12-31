@@ -19,20 +19,24 @@ using namespace sys; using draw::Box; using draw::Strong; using talk::Doc; using
 namespace {
 constexpr uint32_t kGround = 0xff100a0b, kRaised = 0xff1f1416, kLine = 0xff40282b, kInk = 0xfffff7f6, kQuiet = 0xffcbb0b1, kRed = 0xffe5131d, kHot = 0xffff6d62;
 constexpr int kSide = 96, kTop = 132, kBar = 148, kTile = 232, kGap = 28, kRowsH = H - kTop - kBar;
-int lang;
-struct Word { const char *w[2]; const char *operator()() const { return w[lang]; } };
-const Word tHome{ { "Home", "Hjem" } }, tSearch{ { "Search", "Søg" } }, tQueue{ { "Queue", "Kø" } }, tSettings{ { "Settings", "Indstillinger" } }, tPlay{ { "Play", "Afspil" } }, tShuffle{ { "Shuffle", "Bland" } }, tLoading{ { "Fetching…", "Henter…" } },
-    tEmpty{ { "YouTube sent nothing. Try again in a moment.", "YouTube sendte ikke noget. Prøv igen om lidt." } }, tRetry{ { "Try again", "Prøv igen" } }, tNoQueue{ { "The queue is empty. Pick a song or a playlist, and it shows here.", "Køen er tom. Vælg en sang eller en playliste, så står den her." } }, tClear{ { "Empty the queue", "Tøm køen" } },
-    tFind{ { "Search for music", "Søg efter musik" } }, tSongs{ { "Songs", "Sange" } }, tAlbums{ { "Albums", "Album" } }, tLists{ { "Playlists", "Playlister" } }, tArtists{ { "Artists", "Kunstnere" } }, tNoHits{ { "Nothing found.", "Intet fundet." } }, tNSongs{ { "%d songs", "%d sange" } },
-    tNext{ { "Play next", "Afspil som den næste" } }, tEnd{ { "Add to the queue", "Føj til køen" } }, tRemove{ { "Remove from the queue", "Fjern fra køen" } }, tAdded{ { "Added to the queue", "Føjet til køen" } }, tFailed{ { "That did not work", "Det lykkedes ikke" } }, tNoLike{ { "Sign in to like songs", "Log ind for at synes godt om sange" } },
-    tAway{ { "yTUNE5 is not loaded", "yTUNE5 er ikke indlæst" } }, tAwayText{ { "Send ytune5.elf to the PS5, as after every restart. This app goes on by itself when it is there.", "Send ytune5.elf til PS5’en, som efter hver genstart. Appen fortsætter af sig selv, når den er der." } }, tSignedOut{ { "Sign in to see your playlists and liked songs.", "Log ind for at se dine playlister og de sange, du synes om." } },
-    tSignIn{ { "Sign in to YouTube", "Log ind på YouTube" } }, tSignOut{ { "Sign out", "Log ud" } }, tIsIn{ { "Signed in to YouTube", "Logget ind på YouTube" } }, tInText{ { "Your playlists, albums and liked songs are in the music card and here.", "Dine playlister, album og sange er i musik-kortet og her." } }, tWait{ { "Asking YouTube for a code…", "Beder YouTube om en kode…" } },
-    tCode{ { "Open the address on your phone or PC, and enter the code:", "Åbn adressen på din mobil eller pc, og indtast koden:" } }, tPhone{ { "Control it from your phone", "Styr det fra din mobil" } }, tPhoneText{ { "Scan the code on the same network, or open the address and enter the key:", "Scan koden på samme netværk, eller åbn adressen og indtast nøglen:" } },
-    tEndless{ { "Go on with similar music when the queue ends", "Fortsæt med lignende musik, når køen slutter" } }, tPlayback{ { "Playback", "Afspilning" } }, tSound{ { "Sound output", "Lyd" } }, tGoesOn{ { "The music goes on when you close this app or start a game.", "Musikken fortsætter, når du lukker appen eller starter et spil." } },
-    hOpen{ { "Choose", "Vælg" } }, hBack{ { "Back", "Tilbage" } }, hNow{ { "Now playing", "Afspiller nu" } }, hPause{ { "Play / pause", "Afspil / pause" } }, hMore{ { "More", "Mere" } }, hSong{ { "Song", "Sang" } }, hPages{ { "Pages", "Sider" } };
+// What the app says: the console's language, from ytune5.elf (lang/). It is kept, so that the app can speak it before that is there.
+struct Word { const char *key, *say; Word *next; static Word *first; Word(const char *k, const char *english) : key(k), say(english), next(first) { first = this; } const char *operator()() const { return say; } }; Word *Word::first;
+Word tHome{ "home", "Home" }, tSearch{ "search", "Search" }, tQueue{ "queue", "Queue" }, tSettings{ "settings", "Settings" },
+    tPlay{ "play", "Play" }, tShuffle{ "shuffle", "Shuffle" }, tLoading{ "loading", "Fetching…" }, tEmpty{ "empty", "YouTube sent nothing. Try again in a moment." },
+    tRetry{ "retry", "Try again" }, tNoQueue{ "noQueue", "The queue is empty. Pick a song or a playlist, and it shows here." }, tClear{ "clear", "Empty the queue" }, tFind{ "find", "Search for music" },
+    tSongs{ "songs", "Songs" }, tAlbums{ "albums", "Albums" }, tLists{ "playlists", "Playlists" }, tArtists{ "artists", "Artists" },
+    tNoHits{ "noHits", "Nothing found for “%”" }, tNSongs{ "nSongs", "% songs" }, tNext{ "playNext", "Play next" }, tEnd{ "addEnd", "Add to the queue" },
+    tRemove{ "remove", "Remove from the queue" }, tAdded{ "added", "Added to the queue" }, tFailed{ "failed", "That did not work" }, tNoLike{ "noLike", "Sign in to like songs" },
+    tAway{ "notLoaded", "yTUNE5 is not loaded" }, tAwayText{ "notLoadedText", "Send ytune5.elf to the PS5, as after every restart. This app goes on by itself when it is there." }, tSignedOut{ "signedOut", "Sign in to see your playlists and liked songs." }, tSignIn{ "signin", "Sign in to YouTube" },
+    tSignOut{ "signout", "Sign out" }, tIsIn{ "isIn", "Signed in to YouTube" }, tInText{ "inText", "Your playlists, albums and liked songs are in the music card and here." }, tWait{ "wait", "Asking YouTube for a code…" },
+    tCode{ "codeText", "Open the address on your phone or PC, and enter the code:" }, tPhone{ "phone", "Control it from your phone" }, tPhoneText{ "phoneText", "Scan the code on the same network, or open the address and enter the key." }, tEndless{ "endless", "Go on with similar music when the queue ends" },
+    tPlayback{ "playing", "Playback" }, tSound{ "state", "Sound output" }, tGoesOn{ "goesOn", "The music goes on when you close this app or start a game." }, hOpen{ "choose", "Choose" },
+    hBack{ "back", "Back" }, hNow{ "nowPlaying", "Playing now" }, hPause{ "playPause", "Play / pause" }, hMore{ "more", "More" },
+    hSong{ "songs", "Songs" }, hPages{ "pages", "Pages" };
 const char *const iPlay = "M8 5v14l11-7z", *const iPause = "M6 5h4v14H6zM14 5h4v14h-4z", *const iNext = "M6 18l8.5-6L6 6zM16 6h2v12h-2z", *const iPrev = "M6 6h2v12H6zM9.5 12L18 18V6z", *const iMix = "M10.6 9.2L5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zM14.8 13.4l-1.4 1.4 3.1 3.2-2 2H20v-5.5l-2 2z",
     *const iAgain = "M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z", *const iHeart = "M12 21l-1.5-1.3C5.4 15.1 2 12 2 8.3 2 5.3 4.4 3 7.4 3 9.1 3 10.8 3.8 12 5.1c1.2-1.3 2.9-2.1 4.6-2.1C19.6 3 22 5.3 22 8.3c0 3.7-3.4 6.8-8.5 11.4z", *const iNote = "M14 17c0 2.2-1.8 4-4 4-2.2 0-4-1.8-4-4 0-2.2 1.8-4 4-4 2.2 0 4 1.8 4 4zM12 3h6v4h-4v10h-2z", *const iFind = "M14.2 15.6l1.4-1.4 5.2 5.2-1.4 1.4z";
 
+void filled(char *to, size_t room, const char *s, const char *with) { const char *p = strchr(s, '%'); if (p) snprintf(to, room, "%.*s%s%s", int(p - s), s, with, p + 1); else snprintf(to, room, "%s", s); }
 // ---- what plays
 struct Now { bool any = false, paused = false, looking = false, shuffle = false, liked = false, endless = true; int index = 0, total = 0, repeat = 0, number = -1; double at = 0, length = 0, when = 0; char id[64] = "", title[300] = "", artist[300] = "", picture[700] = "", error[300] = "", name[200] = ""; };
 pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER; pthread_cond_t some = PTHREAD_COND_INITIALIZER;
@@ -45,7 +49,11 @@ void look() {
     talk::drop(d); pthread_mutex_lock(&m); if (ok) { heard = n; fresh = true; gone = 0; } else ++gone; pthread_mutex_unlock(&m);
 }
 bool reload, knows;                                    // knows: which language the console has
-void language() { Doc d = talk::ask("/api/about"); if (d.code == 200 && d.root) { pthread_mutex_lock(&m); lang = num(d.root, "language") == 1; reload = knows = true; pthread_mutex_unlock(&m); } talk::drop(d); }
+bool speak(char *text) {                               // takes it over. Arabic needs its letters joined and turned, which the app's own drawing cannot: English there
+    static Doc now; Doc d = talk::read(text, 200); const Node *w = talk::at(d.root, "words"); if (!w) { talk::drop(d); return false; } if (strcmp(str(d.root, "language"), "ar") == 0) { talk::drop(d); return true; }
+    for (Word *x = Word::first; x; x = x->next) if (*str(w, x->key)) x->say = str(w, x->key); now = d; return true;       // (the one before is not given back: a page may still show it)
+}
+void language() { int code; size_t n; char *t = talk::fetch("/words", nullptr, code, n); if (code != 200 || !t) { give(t); return; } keep("words.json", t, n); pthread_mutex_lock(&m); knows = speak(t); reload = true; pthread_mutex_unlock(&m); }
 void *looking(void *) { for (;;) { look(); if (!knows) language(); rest(1); } return nullptr; }
 
 // ---- things to do, one after another
@@ -119,12 +127,12 @@ void arrived(Page &p, Doc d) {
     const int focus = p.focus, col = p.rowCount && p.focus < p.rowCount ? p.rows[p.focus].col : 0; const bool first = p.docCount == 0; const int from = p.from; const bool stay = p.kind == SETTINGS || (p.kind == QUEUE && !first); forget(p); p.from = from; p.docs[p.docCount++] = d;
     if (p.kind == HOME) { if (num(r, "in") == 0) { words(p, tSignedOut()); buttons(p, { tSignIn(), SIGNIN, 0 }); } tilesOf(p, talk::at(r, "shelves"), false); if (p.rowCount < 3) { words(p, tEmpty()); buttons(p, { tRetry(), RETRY, 0 }); } }
     else if (p.kind == ARTIST) { tilesOf(p, talk::at(r, "shelves"), false); if (!p.rowCount) { words(p, tEmpty()); buttons(p, { tRetry(), RETRY, 0 }); } }
-    else if (p.kind == SEARCH) { searchRows(p); const int before = p.rowCount; tilesOf(p, talk::at(r, "shelves"), true); if (p.rowCount == before) words(p, tNoHits()); p.focus = p.rowCount > before && can(p.rows[before]) ? before : 0; p.scroll = 0; settle(p); return; }
+    else if (p.kind == SEARCH) { searchRows(p); const int before = p.rowCount; tilesOf(p, talk::at(r, "shelves"), true); if (p.rowCount == before) { static char none[500]; filled(none, sizeof(none), tNoHits(), query); words(p, none); } p.focus = p.rowCount > before && can(p.rows[before]) ? before : 0; p.scroll = 0; settle(p); return; }
     else if (p.kind == QUEUE) {
         p.total = int(num(r, "total")); const Node *songs = talk::at(r, "songs"); int n = 0, at = 0; if (!p.total) words(p, tNoQueue()); else { add(p, HEAD, 64).text = tQueue(); buttons(p, { tClear(), CLEAR, 0 }); for (const Node *s = songs ? songs->child : nullptr; s; s = s->next, ++n) { Row &x = add(p, SONG, 88); x.item[0] = s; x.n = 1; x.index = p.from + n; if (x.index == now_.index) at = p.rowCount - 1; } }
         p.focus = stay ? focus : at; settle(p); return;
     } else {
-        lang = num(r, "language") == 1; const bool in = num(r, "in") != 0;
+        const bool in = num(r, "in") != 0;
         add(p, HEAD, 64).text = in ? tIsIn() : tSignIn();
         if (in) { words(p, tInText()); buttons(p, { tSignOut(), SIGNOUT, 0 }); }
         else if (*str(r, "code")) { Row &c = add(p, CODE, 230); c.text = tCode(); c.more = str(r, "where"); c.code = str(r, "code"); c.qr = str(r, "codeQr"); }
@@ -199,7 +207,7 @@ void row(Page &p, Row &r, int y, bool on) {
         case SHELF: { const float want = r.col > 5 ? float((r.col - 5) * (kTile + kGap)) : 0; if (fabsf(want - r.slide) > .5f) { r.slide += (want - r.slide) * .28f; dirty = true; } else r.slide = want;
             for (int i = 0; i < r.n; ++i) { const int x = kSide + i * (kTile + kGap) - int(r.slide); if (x > W || x < -kTile) continue; const Node *t = r.item[i]; const bool round = !strcmp(str(t, "kind"), "artist"), here = on && i == r.col; art(str(t, "picture"), x, y + 10, kTile, round ? kTile / 2 : 14); if (here) draw::ring({ x - 8, y + 2, kTile + 16, kTile + 16 }, kInk, 5, round ? kTile / 2 + 8 : 21); const uint32_t c = !strcmp(str(t, "id"), now_.id) && now_.any ? kHot : here ? 0xffffffff : kInk; draw::text(str(t, "title"), x, y + kTile + 48, 26, c, Strong, kTile); draw::text(str(t, "detail"), x, y + kTile + 80, 22, kQuiet, draw::Text, kTile); } break; }
         case SONG: { const Node *s = r.item[0]; const bool plays = now_.any && !strcmp(str(s, "id"), now_.id) && (p.kind != QUEUE || r.index == now_.index); if (on) { draw::fill({ kSide - 16, y + 2, W - 2 * kSide + 32, 84 }, kRaised, 14); draw::ring({ kSide - 16, y + 2, W - 2 * kSide + 32, 84 }, kInk, 4, 14); } int x = kSide; if (r.index >= 0) { char n[16]; snprintf(n, sizeof(n), "%d", r.index + 1); draw::text(n, x + 56 - draw::width(n, 24), y + 53, 24, plays ? kHot : kQuiet); x += 84; } art(str(s, "picture"), x, y + 12, 64, 8); x += 88; const char *who = *str(s, "artist") ? str(s, "artist") : str(s, "detail"); draw::text(str(s, "title"), x, y + 39, 27, plays ? kHot : kInk, Strong, W - kSide - 140 - x); draw::text(who, x, y + 70, 22, kQuiet, draw::Text, W - kSide - 140 - x); const char *l = str(s, "length"); draw::text(l, W - kSide - 8 - draw::width(l, 24), y + 53, 24, kQuiet); break; }
-        case TOP: { art(p.picture, kSide, y + 14, 280, 16); draw::text(p.title, kSide + 324, y + 110, 58, kInk, Strong, W - 2 * kSide - 330); char n[60]; if (p.total) { snprintf(n, sizeof(n), tNSongs(), p.total); draw::text(n, kSide + 324, y + 162, 28, kQuiet); } buttonsAt(r, kSide + 324, y + 216, on, 0); break; }
+        case TOP: { art(p.picture, kSide, y + 14, 280, 16); draw::text(p.title, kSide + 324, y + 110, 58, kInk, Strong, W - 2 * kSide - 330); char n[60]; if (p.total) { char k[12]; snprintf(k, sizeof(k), "%d", p.total); filled(n, sizeof(n), tNSongs(), k); draw::text(n, kSide + 324, y + 162, 28, kQuiet); } buttonsAt(r, kSide + 324, y + 216, on, 0); break; }
         case BUTTONS: buttonsAt(r, kSide, y + 12, on, p.filter); break;
         case TOGGLE: { if (on) draw::ring({ kSide - 16, y + 2, 1180, 84 }, kInk, 4, 14); draw::fill({ kSide + 4, y + 26, 68, 36 }, now_.endless ? kRed : kLine, 18); draw::fill({ kSide + (now_.endless ? 40 : 8), y + 30, 28, 28 }, kInk, 14); draw::text(r.text, kSide + 100, y + 54, 28, kInk); break; }
         case CODE: qr(r.qr, kSide, y + 10, 200); draw::text(r.text, kSide + 236, y + 58, 27, kQuiet); draw::text(r.more, kSide + 236, y + 106, 32, kInk, Strong); draw::text(r.code, kSide + 236, y + 176, 54, kInk, Strong); break;
@@ -241,7 +249,7 @@ void drawAll() {
 
 bool start() {
     draw::screen = static_cast<uint32_t *>(take(size_t(W) * H * 4)); if (!draw::screen || !draw::start()) return false;
-    language(); reload = false; look();
+    size_t n; if (char *t = kept("words.json", n)) speak(t); language(); reload = false; look();
     covers::start(); bool ok = sys::thread(looking, nullptr) && sys::thread(doing, nullptr); for (int i = 0; i < 2; ++i) ok &= sys::thread(loading, nullptr); return ok;
 }
 bool frame(uint32_t pressed, uint32_t repeated) {

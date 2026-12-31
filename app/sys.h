@@ -13,6 +13,8 @@ void *take(size_t bytes);                              // like malloc, but large
 void give(void *p);
 void *resize(void *p, size_t bytes);
 char *file(const char *path, size_t &size);            // give() it back; nullptr: not there
+void keep(const char *name, const char *data, size_t size);       // the app's own small files
+char *kept(const char *name, size_t &size);
 bool thread(void *(*run)(void *), void *with);
 bool keyboard(const char *title, const char *first);   // opens the console's own
 int keyboardSays(char *text, size_t room);             // 0: still open, 1: text is there, -1: closed

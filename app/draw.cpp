@@ -93,7 +93,7 @@ static const Glyph &glyph(uint32_t cp, int size, Face face) {
     for (; glyphs[i].what; i = (i + 1) & (kGlyphs - 1)) if (glyphs[i].what == what) return glyphs[i];
     if (glyphCount > kGlyphs * 3 / 4) { for (uint32_t k = 0; k < kGlyphs; ++k) sys::give(glyphs[k].m); memset(static_cast<void *>(glyphs), 0, sizeof(Glyph) * kGlyphs); glyphCount = 0; i = what * 2654435761u >> 20; }
     const Font *f = &own[face]; int g = stbtt_FindGlyphIndex(&f->f, int(cp));
-    if (!g && cp > 0x2ff) {
+    if (!g && cp > 0x7e) {
         if (!looked) { looked = true; const char *const names[] = { "SSTJpPro-Regular.otf", "YoonGothicProSIE760.otf", "DFHEI5-SONY.ttf", "SSTThai-Roman.otf" }; for (int k = 0; k < 4; ++k) open(other[k], "/preinst/common/font/", names[k]); }
         for (const Font &o : other) if (o.good && (g = stbtt_FindGlyphIndex(&o.f, int(cp)))) { f = &o; break; }
     }

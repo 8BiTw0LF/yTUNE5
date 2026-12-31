@@ -13,6 +13,7 @@
 #include "../vendor/veyamux/app/retro.h"
 #include "../vendor/veyamux/external/tinygltf/json.hpp"
 #include "console.h"
+#include "words.h"
 
 namespace music {
 using J = nlohmann::json; using web::Answer; using web::Ask; using vey::logLine;
@@ -101,7 +102,7 @@ Answer Api::get(const Ask &q) {
     if (q.path == "/api/liked") { J j = J::object(); const std::string ids = q.arg("ids") + ","; for (size_t p = 0, e; (e = ids.find(',', p)) != std::string::npos; p = e + 1) if (e > p) j[ids.substr(p, e - p)] = service_.saved(ids.substr(p, e - p)); return { 200, dump(j) }; }
     if (q.path == "/api/about") {
         const Service::Account a = service_.account(); std::string why; { std::lock_guard l(m_); why = tileWhy_; }
-        J j = { { "version", kVersion }, { "here", q.here }, { "language", console::language() }, { "in", a.in }, { "busy", a.busy }, { "code", a.code }, { "where", a.address }, { "message", a.message }, { "sound", out_.state() }, { "tile", console::tile() }, { "tileAll", console::tileTakesAll() }, { "tileWhy", why } };
+        J j = { { "version", kVersion }, { "here", q.here }, { "language", speak::tongue().tag }, { "card", { { "now", speak::say("nowPlaying") }, { "queue", speak::say("queue") }, { "shuffle", speak::say("shuffle") }, { "begin", speak::say("begin") }, { "away", speak::say("ytAway") } } }, { "in", a.in }, { "busy", a.busy }, { "code", a.code }, { "where", a.address }, { "message", a.message }, { "sound", out_.state() }, { "tile", console::tile() }, { "tileAll", console::tileTakesAll() }, { "tileWhy", why } };
         if (!a.code.empty()) j["codeQr"] = qr("https://" + a.address);
         if (q.here) { j["phone"] = address(); j["key"] = key_; j["phoneQr"] = qr(address() + "/?k=" + key_); }
         return { 200, dump(j) };
@@ -126,6 +127,7 @@ Answer Api::post(const Ask &q) {
 Answer Api::answer(const Ask &q) {
     if (q.path == "/icon.png") return { 200, console::icon, "image/png", "", true };
     const std::string mark = "ytune5=" + key_; const auto known = [&] { for (size_t p = q.cookies.find(mark); p != std::string::npos; p = q.cookies.find(mark, p + 1)) if ((p == 0 || q.cookies[p - 1] == ' ' || q.cookies[p - 1] == ';') && (p + mark.size() == q.cookies.size() || q.cookies[p + mark.size()] == ';')) return true; return false; };
+    if (q.path == "/words") return { 200, std::string("{\"language\":\"") + speak::tongue().tag + "\",\"words\":" + speak::tongue().text + "}" };       // nothing in it but the program's own texts
     if (q.path == "/") { Answer a{ 200, kPage, "text/html; charset=utf-8" }; if (!q.here && q.arg("k") == key_) a.cookie = mark; return a; }
     if (q.path.compare(0, 5, "/api/") != 0) return { 404, "{}" };
     if (!q.asked) return { 403, "{}" };

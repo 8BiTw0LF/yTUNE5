@@ -8,7 +8,7 @@ vendor/veyamux/installer/net.sh "$which" > /dev/null; tools/ffmpeg.sh "$which" >
 python3 tools/embed.py "$o"
 inc=(-I"$n/include" -I"$f/include" -DCURL_STATICLIB -Wall -Wno-deprecated-declarations); pids=(); objects=()
 bg() { "$@" & pids+=($!); }; wait_all() { local p; for p in "${pids[@]}"; do wait "$p"; done; pids=(); }
-v=vendor/veyamux/app; sources=(src/{music,decode,player,web,console,api,main}.cpp $v/tube/{tube,read,sabr}.cpp $v/media/{net,hls}.cpp "$o"/{page,icon}.gen.cpp)
+v=vendor/veyamux/app; sources=(src/{words,music,decode,player,web,console,api,main}.cpp $v/tube/{tube,read,sabr}.cpp $v/media/{net,hls}.cpp "$o"/{page,icon,words}.gen.cpp)
 if [[ $which == ps5 ]]; then
     b=$PS5_PAYLOAD_SDK/bin; cxx=("$b/prospero-clang++" -std=c++20 -O2 -ffunction-sections -fdata-sections); cc=("$b/prospero-clang" -O2 -ffunction-sections -fdata-sections)
     # 1. what runs inside SceShellUI for the card: a piece of code that stands alone

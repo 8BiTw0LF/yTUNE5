@@ -68,6 +68,8 @@ void *take(size_t n) { if (n > size_t(1) << 32) return nullptr; const bool large
 void give(void *p) { if (!p) return; Head *h = static_cast<Head *>(p) - 1; if (h->large) munmap(h, h->large); else free(h); }
 void *resize(void *p, size_t n) { if (!p) return take(n); void *q = take(n); if (!q) return nullptr; const size_t had = (static_cast<Head *>(p) - 1)->size; memcpy(q, p, had < n ? had : n); give(p); return q; }
 char *file(const char *path, size_t &size) { size = 0; const int f = open(path, O_RDONLY); struct stat s; if (f < 0) return nullptr; if (fstat(f, &s) != 0 || s.st_size < 1 || s.st_size > 64 << 20) { close(f); return nullptr; } auto *b = static_cast<char *>(take(size_t(s.st_size) + 1)); while (b && size < size_t(s.st_size)) { const ssize_t n = read(f, b + size, size_t(s.st_size) - size); if (n <= 0) break; size += size_t(n); } close(f); if (b) b[size] = 0; return b; }
+void keep(const char *n, const char *d, size_t size) { char p[100], q[104]; snprintf(p, sizeof(p), "/download0/%s", n); snprintf(q, sizeof(q), "%s.new", p); const int f = open(q, O_WRONLY | O_CREAT | O_TRUNC, 0644); if (f < 0) return; const bool all = write(f, d, size) == ssize_t(size); close(f); if (all) rename(q, p); else unlink(q); }
+char *kept(const char *n, size_t &size) { char p[100]; snprintf(p, sizeof(p), "/download0/%s", n); return file(p, size); }
 bool thread(void *(*run)(void *), void *with) { pthread_attr_t a; pthread_t t; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 512 << 10); pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED); const int rc = pthread_create(&t, &a, run, with); pthread_attr_destroy(&a); if (rc) log("thread: %d", rc); return rc == 0; }
 
 // the keyboard is a module of its own, and its functions are empty until it has been loaded

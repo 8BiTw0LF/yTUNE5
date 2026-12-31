@@ -18,6 +18,9 @@ double now() { return std::chrono::duration<double>(std::chrono::steady_clock::n
 void rest(double s) { usleep(unsigned(s * 1e6)); }
 void *take(size_t n) { return malloc(n); } void give(void *p) { free(p); } void *resize(void *p, size_t n) { return realloc(p, n); }
 char *file(const char *path, size_t &size) { FILE *f = fopen(path, "rb"); if (!f) return nullptr; fseek(f, 0, SEEK_END); size = size_t(ftell(f)); rewind(f); auto *b = static_cast<char *>(malloc(size + 1)); size = fread(b, 1, size, f); b[size] = 0; fclose(f); return b; }
+static std::string own(const char *n) { const char *d = getenv("APP_DATA"); return std::string(d ? d : "/tmp") + "/" + n; }
+void keep(const char *n, const char *d, size_t size) { if (FILE *f = fopen(own(n).c_str(), "wb")) { fwrite(d, 1, size, f); fclose(f); } }
+char *kept(const char *n, size_t &size) { return file(own(n).c_str(), size); }
 bool thread(void *(*run)(void *), void *with) { pthread_t t; if (pthread_create(&t, nullptr, run, with)) return false; pthread_detach(t); return true; }
 bool keyboard(const char *, const char *) { state = 1; return true; }
 int keyboardSays(char *t, size_t room) { snprintf(t, room, "%s", typed.c_str()); return state; }

@@ -21,6 +21,7 @@ yTUNE5 then lies in the repository list under **Media**.
 - **In the music card** (PS button → Music): your playlists, albums and liked songs, and what YouTube Music suggests. Shuffle play, seeking, repeat, volume, the heart, and the small player.
 - **The app:** a tile under **Media** on the home screen that opens a page with search, the queue and the settings. The same page works on a phone or a PC on your network.
 - **Sign in** with a code, as on a television. Without an account there are still search, albums and public playlists.
+- **In your language:** everything follows the language the PS5 is set to. There are [27 translations](lang), which cover the console's 30 choices; other languages get English. A better word is welcome.
 - **Goes on** with music like the last song when the queue ends (can be turned off).
 
 You do not need the Spotify app. yTUNE5 takes Spotify's place in the card, so it cannot run together with ps5-spotify-card: that one is asked to stop.
@@ -51,6 +52,7 @@ Load it again after each restart of the console, or put it in your payload manag
 | `card/` | the hook into SceShellUI, and the script that runs in Sony's card (`js/card.js`) |
 | `shell/` | the helper inside SceShellUI that plays the sound: the console mutes payloads in the background, but not its own menus |
 | `web/` | the page |
+| `lang/` | what it says, one file for each language |
 | `vendor/veyamux/` | YouTube, as VeyAmux for PS5 has it |
 | `tests/` | a made-up YouTube, and stand-ins for the console's modules |
 

@@ -20,6 +20,7 @@
 #include "../vendor/veyamux/app/retro.h"
 #include "api.h"
 #include "console.h"
+#include "words.h"
 #if defined(PS5_HOST_REFERENCE)
 #include "out_pc.h"
 #else
@@ -39,7 +40,7 @@ std::string folder() { const char *f = std::getenv("VEYM_DATA"); return f ? f : 
 std::string folder() { return "/data/ytune5"; }
 #endif
 std::mutex logM; std::string logFile;
-bool danish() { return music::console::language() == 1; }
+std::string named(const char *key) { return "yTUNE5: " + music::speak::say(key); }
 int control() { const int s = socket(AF_INET, SOCK_DGRAM, 0); sockaddr_in a{}; a.sin_family = AF_INET; a.sin_port = htons(kControl); a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); if (s >= 0 && bind(s, reinterpret_cast<sockaddr *>(&a), sizeof(a)) == 0) return s; if (s >= 0) close(s); return -1; }
 int alone() {                                          // the newest copy counts: the one before it is asked to leave
     int s = control(); const int to = socket(AF_INET, SOCK_DGRAM, 0); sockaddr_in a{}; a.sin_family = AF_INET; a.sin_port = htons(kControl); a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -59,16 +60,16 @@ static music::ShellOut *out; static music::Api *api; static bool cardOn = false,
 static void hookSays(const char *line) { logLine("card: %s", line); }
 static void hookShows(const char *line) { music::console::say(line); }
 static void tell(int what) {
-    using music::console::say; const bool da = danish(); if (what == CARD_READY) cardOn = true; else if (what == CARD_FAILED || what == CARD_GAVE_UP) { cardOn = false; say(da ? "yTUNE5: musik-kortet kunne ikke sættes ind. Appen virker stadig." : "yTUNE5: the music card could not be put in. The app still works."); }
+    using music::console::say; if (what == CARD_READY) cardOn = true; else if (what == CARD_FAILED || what == CARD_GAVE_UP) { cardOn = false; say(named("noCard")); }
     // The menus went down soon after our sound came in: the entry in the console's own menu is the most daring part of it, and is taken out again if it was asked for
     static time_t ready = 0; if (what == CARD_READY) ready = time(nullptr); else if (what == CARD_CRASHED && told && ready && time(nullptr) - ready < 180) { logLine("card: the menus went down soon after the sound came in"); unlink("/data/ytune5/entry"); }
 }
 static void every(int pid, int settled) {
     out->look(pid, settled != 0); if (told || !settled || !pid) return;
-    told = true; if (!out->ready()) music::console::say(danish() ? "yTUNE5: ingen lyd. Se loggen i /data/ytune5." : "yTUNE5: no sound. See the log in /data/ytune5.");
+    told = true; if (!out->ready()) music::console::say(named("noSound"));
     std::thread([on = cardOn] {                        // (adding a tile can take a while, and the card is looked after here)
-        const bool da = danish(); std::string why; if (!music::console::keepTile(music::kPort, why)) music::console::say((da ? "yTUNE5: flisen kunne ikke tilføjes: " : "yTUNE5: the tile could not be added: ") + why);
-        const std::string text = (on ? da ? "Klar under Medier og i musik-kortet. Mobil: " : "Ready under Media and in the music card. Phone: " : da ? "Klar under Medier. Mobil: " : "Ready under Media. Phone: ") + api->address() + (da ? "  Kode: " : "  Code: ") + api->key();
+        std::string why; if (!music::console::keepTile(music::kPort, why)) music::console::say(named("noTile") + " " + why);
+        const std::string text = music::speak::say(on ? "ready" : "readyApp", api->address(), api->key());
         if (!music::console::offer("yTUNE5", text, music::kPort)) music::console::say("yTUNE5: " + text);
     }).detach();
 }
@@ -84,8 +85,8 @@ int main() {
 #if !defined(PS5_HOST_REFERENCE)
     syscall(SYS_thr_set_name, -1, "yTUNE5.elf");
 #endif
-    const std::string at = folder(); mkdir(at.c_str(), 0777); const int only = alone();
-    if (only < 0) { music::console::say(danish() ? "yTUNE5: en anden kopi svarer ikke. Genstart konsollen." : "yTUNE5: another copy does not answer. Restart the console."); return 1; }
+    const int language = music::speak::begin(music::console::language()); const std::string at = folder(); mkdir(at.c_str(), 0777); const int only = alone();
+    if (only < 0) { music::console::say(named("other")); return 1; }
     std::rename((at + "/log.txt").c_str(), (at + "/log.before.txt").c_str()); logFile = at + "/log.txt";
 #if !defined(PS5_HOST_REFERENCE)
     logLine("yTUNE5 %s, firmware %08x", music::kVersion, unsigned(kernel_get_fw_version()));
@@ -94,7 +95,7 @@ int main() {
     int door = -1; for (int i = 0; i < 50 && door < 0; ++i) { door = music::web::open(music::kPort); if (door < 0) usleep(100000); }
     if (door < 0) { music::console::say("yTUNE5: port 8960 is taken"); return 2; }
 
-    static music::Service service; service.begin(at + "/youtube", music::console::language());
+    static music::Service service; service.begin(at + "/youtube", language);
 #if defined(PS5_HOST_REFERENCE)
     static music::PcOut sound; music::Out &to = sound;
 #else

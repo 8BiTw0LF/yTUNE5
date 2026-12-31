@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Files that become part of the program: embed.py OUT [cave|worker]. Written only when they changed."""
-import pathlib, re, subprocess, sys
+import json, pathlib, re, subprocess, sys
 root = pathlib.Path(__file__).resolve().parent.parent; out = pathlib.Path(sys.argv[1]); what = sys.argv[2] if len(sys.argv) > 2 else ''
 def put(name, text):
     p = out/name
@@ -19,5 +19,10 @@ elif what == 'worker':
     b = (out/'worker.elf').read_bytes(); put('worker_blob.c', '__attribute__((aligned(16))) const unsigned char worker_blob[] = {'+numbers(b)+f'}};\nconst unsigned int worker_blob_size = {len(b)};\n')
 else:
     text = lambda name, space, b: f'#include <string>\nnamespace {space} {{ extern const std::string {name}; static const unsigned char data[] = {{{numbers(b)}}}; const std::string {name}(reinterpret_cast<const char *>(data), sizeof(data)); }}\n'
-    put('page.gen.cpp', text('kPage', 'music', (root/'web/index.html').read_bytes())); put('icon.gen.cpp', text('icon', 'music::console', (root/'web/icon.png').read_bytes()))
+    page = (root/'web/index.html').read_text(); assert page.count('const T={};') == 1
+    tongues = [(t, {'pt': 'pt-PT', 'pt-BR': 'pt', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW'}.get(t, t)) for t in 'en da de es fr sv no ru it nl pt pt-BR fi pl cs hu ro tr el ja ko zh-Hans zh-Hant th vi id ar'.split()]; words = {t: json.loads((root/f'lang/{t}.json').read_text()) for t, _ in tongues}
+    for t in words: assert words[t].keys() == words['en'].keys() and all(words[t].values()), f'lang/{t}.json lacks something'
+    small = lambda j: json.dumps(j, ensure_ascii=False, separators=(',', ':'))
+    put('words.gen.cpp', '#include "../../src/words.h"\nnamespace music::speak { const Tongue kTongues[] = {\n'+''.join(f'{{ "{t}", "{y}", R"~~~({small(words[t])})~~~" }},\n' for t, y in tongues)+f'}}; const int kCount = {len(tongues)}; }}\n')
+    put('page.gen.cpp', text('kPage', 'music', page.replace('const T={};', 'const T='+small(words['en'])+';').encode())); put('icon.gen.cpp', text('icon', 'music::console', (root/'web/icon.png').read_bytes()))
     ca = (root/'vendor/veyamux/installer/cacert.pem').read_bytes(); put('ca.gen.c', 'extern const unsigned char kCertificates[]; extern const unsigned long kCertificatesSize;\nconst unsigned char kCertificates[] = {'+numbers(ca)+f'}};\nconst unsigned long kCertificatesSize = {len(ca)};\n')

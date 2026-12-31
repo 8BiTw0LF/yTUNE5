@@ -4,7 +4,7 @@ yTUNE5 is GPL-3.0-or-later (`LICENSE`). Parts of it come from other projects, an
 
 | Where | From | Licence |
 |---|---|---|
-| `vendor/veyamux/` | [VeyAmux for PS5](https://github.com/8BiTw0LF/VeyAmux-PS5) at 51dac39: how YouTube is asked, its sound, signing in, the network. Its own sources (SmartTube, PStube, TizenTube) are in `app/tube/NOTICE.txt`. Changed: `private` became `protected` in `tube.h`, and `app/retro.h` only declares the log | GPL-3.0-or-later |
+| `vendor/veyamux/` | [VeyAmux for PS5](https://github.com/8BiTw0LF/VeyAmux-PS5) at 51dac39: how YouTube is asked, its sound, signing in, the network. Its own sources (SmartTube, PStube, TizenTube) are in `app/tube/NOTICE.txt`. Changed: `private` became `protected` in `tube.h`, `tube.cpp` knows more languages, and `app/retro.h` only declares the log | GPL-3.0-or-later |
 | `card/hook.c`, `cave.*`, `remote.h` | [ps5-spotify-card](https://github.com/Maksio2019/ps5-spotify-card) by Maksio2019 at 37df38d, there partly from [ps5-discord-ng](https://github.com/geodox/ps5-discord-ng) by geodox | MIT |
 | `card/js/card.js` | ps5-spotify-card (MIT) and [YTune](https://github.com/Tonitsu-oss/YTune) by Tonitsu-oss at 653c3f4, which found out how the card works without the Spotify app | GPL-3.0-or-later |
 | `shell/places.hpp`, the menu entry in `shell/worker.cpp` | YTune | GPL-3.0-or-later |
