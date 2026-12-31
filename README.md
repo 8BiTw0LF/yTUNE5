@@ -3,6 +3,14 @@
 
 YouTube Music without advertisements in the PS5's own music card, and as an app on the home screen. **[Download `ytune5.elf`](ytune5.elf)**. The music goes on over any game.
 
+**Or get it in [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**, always the newest release: under **Settings → Manage Sources → Add Source**, enter
+
+```
+https://raw.githubusercontent.com/8BiTw0LF/yTUNE5/main/payloads.json
+```
+
+yTUNE5 then lies in the repository list under **Media**.
+
 <p align="center"><img src="docs/app.jpg" width="860" alt="The app: shelves of playlists and albums, and what plays at the bottom"></p>
 <p align="center"><img src="docs/card.jpg" height="300" alt="yTUNE5 in the PS5's own music card, with a song playing and its shelves on the left"> <img src="docs/small.jpg" height="300" alt="The small player in the Control Center"> <img src="docs/phone.jpg" height="300" alt="The same app on a phone"></p>
 
@@ -24,15 +32,6 @@ You do not need the Spotify app. yTUNE5 takes Spotify's place in the card, so it
 4. *Settings → Sign in to YouTube*, and enter the code on your phone. The tile lies under **Media**, and comes by itself the first time. Take it away under *Settings*, or delete it on the home screen, and it stays away.
 
 Load it again after each restart of the console, or put it in your payload manager's autoload. Loading a newer one replaces the one that runs.
-
-## Updates through Payload Manager
-[Payload Manager](https://github.com/itsPLK/ps5-payload-manager) can fetch yTUNE5, always the newest release. Under **Settings → Manage Sources → Add Source**, enter this address:
-
-```
-https://raw.githubusercontent.com/8BiTw0LF/yTUNE5/main/payloads.json
-```
-
-yTUNE5 then lies in the repository list under **Media**.
 
 ## If something is wrong
 | | |
