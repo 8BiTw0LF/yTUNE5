@@ -97,6 +97,7 @@ def player(q, name, mine):
     video = {'videoId': v, 'title': 'The title', 'author': 'A channel', 'channelId': 'UCaaaaaaaaaaaaaaaaaaaaaa', 'lengthSeconds': str(SECONDS)}; ok = {'playabilityStatus': {'status': 'OK'}, 'videoDetails': video, 'responseContext': {'visitorData': 'VISITOR'}, 'adPlacements': [1], 'playbackTracking': {'videostatsWatchtimeUrl': {'baseUrl': 'https://s.youtube.com/api/stats/watchtime?ei=EI&vm=VM&of=OF'}}}
     words = {'captions': {'playerCaptionsTracklistRenderer': {'captionTracks': [{'name': {'simpleText': 'English'}, 'languageCode': 'en', 'baseUrl': f'{here}/words?l=en'}]}}}; sound = [f(140, 'audio/mp4; codecs="mp4a.40.2"', url=url('a.m4a'), contentLength=size('a.m4a')), f(251, 'audio/webm; codecs="opus"', url=url('a.webm'), contentLength=size('a.webm'))]
     if v == 'adults00001': return {'playabilityStatus': {'status': 'LOGIN_REQUIRED', 'reason': 'Sign in to confirm your age'}}
+    if v.startswith('robot') or (v == 'given000001' and not (name == 'VISIONOS' and q['context']['client'].get('visitorData') == 'GIVEN')): return {'responseContext': {'visitorData': 'GIVEN'}, 'playabilityStatus': {'status': 'LOGIN_REQUIRED', 'reason': 'Sign in to confirm you are not a bot'}}
     if v == 'gone0000001': return {'playabilityStatus': {'status': 'ERROR', 'reason': 'Video unavailable'}}
     if v == 'later000001': return {'playabilityStatus': {'status': 'LIVE_STREAM_OFFLINE', 'reason': 'Premieres in 2 hours'}, 'videoDetails': video}
     if v in ('live0000002', 'live0000003'): return {**ok, 'videoDetails': {**video, 'isLive': True}, 'streamingData': {'hlsManifestUrl': f'{here}/live/apart{v[-1]}.m3u8'}}
@@ -130,6 +131,7 @@ def music(e, q, name, mine):                            # None: not about music
         if b == 'VLPLpublic': return {'header': {'musicResponsiveHeaderRenderer': {'title': {'runs': [{'text': 'Hits'}]}, 'thumbnail': pic('hits')}}, 'a': {'musicPlaylistShelfRenderer': {'contents': [row(nth(i), f'Song {i}') for i in range(100)]+[goes('public2')]}}, 'b': carousel('You might also like', square('Other', watch('song0000999')))}
         if c == 'public2': time.sleep(.6); return {'x': [row(nth(i), f'Song {i}') for i in range(100, 131)]}
         if b == 'MPREalbum1': return {'header': {'musicResponsiveHeaderRenderer': {'title': {'runs': [{'text': 'The record'}]}, 'straplineTextOne': {'runs': [{'text': 'The band'}]}, 'thumbnail': pic('record')}}, 'a': {'musicShelfRenderer': {'contents': [row(nth(200+i), f'Track {i}', '') for i in range(3)]}}}
+        if b == 'VLPLrobot': return {'a': {'musicPlaylistShelfRenderer': {'contents': [row(f'robot{i:06}', f'Robot {i}') for i in range(6)]}}}
         if b == 'VLPLparts': return {'a': {'musicPlaylistShelfRenderer': {'contents': [row('pieces00001', 'In pieces'), row('parts000001', 'In parts'), row('gone0000001', 'It is gone'), row('half0000001', 'Refused half way'), row('song0000001', 'The last')]}}}
         if b == 'UCsomebody': return {'a': [carousel('Songs', square('One', watch('song0000901'))), carousel('Albums', square('The record', {'browseEndpoint': {'browseId': 'MPREalbum1'}}, 'Album'))]}
         if e == 'search': return {'x': {'musicShelfRenderer': {'title': {'runs': [{'text': 'Songs'}]}, 'contents': [row('found000001', f"Found {q['query']}"), row('found000002', 'Another')] if q['query'] != 'nothing' else []}}}
@@ -153,6 +155,8 @@ class H(http.server.BaseHTTPRequestHandler):
         except OSError: pass
     def do_GET(self):
         u = urlparse(self.path); p = u.path; q = parse_qs(u.query)
+        if p == '/away': state['away'] = q['on'] == ['1']; return self.send(200)
+        if state.get('away'): return self.send(503)
         if p == '/tv': return self.send(200, '<html><script id="base-js" src="/s/_/ytlr/dg=0/m=base.js"></script><script>{"INNERTUBE_CLIENT_VERSION":"7.20261220.10.00","VISITOR_DATA":"VIS\\u003d","PLAYER_JS_URL":"\\/s\\/player\\/abc\\/base.js"}</script>', 'text/html')
         if p == '/watch': state['guests'] = state.get('guests', 0)+1; log.write('watch\n'); return self.send(200, '<script>{"INNERTUBE_CONTEXT":{"client":{"visitorData":"WATCH%d"}}}</script>' % (state['guests'] % 2), 'text/html')
         if p == '/s/player/abc/base.js': return self.send(200, 'var a={signatureTimestamp:20451,b:1}')
@@ -182,6 +186,7 @@ class H(http.server.BaseHTTPRequestHandler):
         log.write(f'nothing at {self.path}\n'); self.send(404)
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get('Content-Length', 0))); u = urlparse(self.path); p = u.path
+        if state.get('away'): return self.send(503)
         if p.startswith('/videoplayback') and b'member' in u.query.encode(): log.write('refused\n'); return self.send(403)      # (yes to the question, no to the video: so it was for the user, signed in)
         if p.startswith('/videoplayback'): return self.send(200, sabr(body, parse_qs(u.query)['v'][0]), 'application/vnd.yt-ump')
         q = json.loads(body); mine = self.headers.get('Authorization') == 'Bearer ACCESS2'

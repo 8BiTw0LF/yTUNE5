@@ -67,7 +67,7 @@ function shelves(list,grid){return list.flatMap(s=>[s.title?el('h2',{},s.title):
 async function draw(){
   const mine=++turn;tabs();scrollTo(0,0);if(view!=='settings')wait();
   try{
-    if(view==='home'){const h=await ask('/api/home');if(mine!==turn)return;if(!h.shelves.length)return nothing(t('empty'),true);main.replaceChildren(...(h.in?[]:[el('div',{class:'box'},el('p',{},t('signedOut')),el('button',{class:'do first',onclick:()=>{signIn();go('settings')}},t('signin')))]),...shelves(h.shelves))}
+    if(view==='home'){const h=await ask('/api/home');if(mine!==turn)return;if(!h.whole)setTimeout(()=>mine===turn&&draw(),5000);if(!h.shelves.length)return nothing(t('empty'),true);main.replaceChildren(...(h.in?[]:[el('div',{class:'box'},el('p',{},t('signedOut')),el('button',{class:'do first',onclick:()=>{signIn();go('settings')}},t('signin')))]),...shelves(h.shelves))}
     else if(view==='search'){const kinds=['','albums','playlists','artists'],r=await ask('/api/search?q='+encodeURIComponent(arg.q)+'&kind='+arg.kind);if(mine!==turn)return;main.replaceChildren(el('div',{class:'act',style:'margin-bottom:22px'},...kinds.map(k=>el('button',{class:'do'+(k===arg.kind?' first':''),onclick:()=>go('search',{q:arg.q,kind:k})},t(k||'songs')))),...(r.shelves.length?shelves(r.shelves.map(s=>({...s,title:''})),true):[el('p',{class:'quiet'},t('noHits',arg.q))]))}
     else if(view==='artist'){const r=await ask('/api/artist?id='+encodeURIComponent(arg.id));if(mine!==turn)return;main.replaceChildren(el('h1',{style:'margin-bottom:24px'},arg.title),...shelves(r.shelves))}
     else if(view==='list'){

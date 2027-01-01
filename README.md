@@ -14,7 +14,7 @@ yTUNE5 then lies in the repository list under **Media**.
 <p align="center"><img src="docs/app.jpg" width="860" alt="The app: shelves of playlists and albums, and what plays at the bottom"></p>
 <p align="center"><img src="docs/card.jpg" height="300" alt="yTUNE5 in the PS5's own music card, with a song playing and its shelves on the left"> <img src="docs/small.jpg" height="300" alt="The small player in the Control Center"> <img src="docs/phone.jpg" height="300" alt="The same app on a phone"></p>
 
-> **Works on a PS5 Pro with firmware 14.42** (0.1.6): the app, the sound, the music card, the small player and the page on a phone. Other firmwares have not been tried: the parts it is built on are
+> **Works on a PS5 Pro with firmware 14.42 and on the first PS5 model with 13.60** (0.1.7): the app, the sound and the music card. Other firmwares have not been tried: the parts it is built on are
 > confirmed by others from 9.20 (the card's hook) and on 14.40 (the sound).
 
 ## What it does
@@ -22,6 +22,7 @@ yTUNE5 then lies in the repository list under **Media**.
 - **The app:** a tile under **Media** on the home screen that opens a page with search, the queue and the settings. The same page works on a phone or a PC on your network.
 - **An app of its own under Games** (*Settings → The app under Games*): the same music on a screen made for the controller, without a browser. It is off until you add it, needs ShadowMountPlus or something else that shows apps from `/data/homebrew`, and
   closes the game you are in when it opens. The music card and the music in the background work as before. The tile under Media goes away when the app is opened for the first time, and comes back when you take the app away; the app has the buttons for both.
+  On an HDR TV it can show its picture in HDR (*Settings* in the app). An app that was added before 0.1.7 has to be taken away and added again for that.
 - **Sign in** with a code, as on a television. Without an account there are still search, albums and public playlists.
 - **In your language:** everything follows the language the PS5 is set to. There are [27 translations](lang), which cover the console's 30 choices; other languages get English. A better word is welcome.
 - **Goes on** with music like the last song when the queue ends (can be turned off).

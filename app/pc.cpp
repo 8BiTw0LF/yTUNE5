@@ -23,6 +23,7 @@ void keep(const char *n, const char *d, size_t size) { if (FILE *f = fopen(own(n
 char *kept(const char *n, size_t &size) { return file(own(n).c_str(), size); }
 void leave(const char *why) { log("left: %s", why); _exit(0); }
 bool thread(void *(*run)(void *), void *with) { pthread_t t; if (pthread_create(&t, nullptr, run, with)) return false; pthread_detach(t); return true; }
+static Light is; void light(bool want, int nits) { const char *e = getenv("APP_LIGHT"); is = want ? Light(e ? atoi(e) : int(LightOn)) : LightOff; log("light: %d, %d nits", want, nits); } Light lit() { return is; }
 bool keyboard(const char *, const char *) { state = 1; return true; }
 int keyboardSays(char *t, size_t room) { snprintf(t, room, "%s", typed.c_str()); return state; }
 }

@@ -33,7 +33,8 @@ Word tTile{ "tile", "The app under Media" }, tTileOn{ "tileOn", "The tile is und
     tCode{ "codeText", "Open the address on your phone or PC, and enter the code:" }, tPhone{ "phone", "Control it from your phone" }, tPhoneText{ "phoneText", "Scan the code on the same network, or open the address and enter the key." }, tEndless{ "endless", "Go on with similar music when the queue ends" },
     tPlayback{ "playing", "Playback" }, tSound{ "state", "Sound output" }, tGoesOn{ "goesOn", "The music goes on when you close this app or start a game." }, hOpen{ "choose", "Choose" },
     hBack{ "back", "Back" }, hNow{ "nowPlaying", "Playing now" }, hPause{ "playPause", "Play / pause" }, hMore{ "more", "More" },
-    hSong{ "songs", "Songs" }, hPages{ "pages", "Pages" };
+    tHdrText{ "hdrText", "Brighter, richer colours on an HDR TV." }, tHdrAuto{ "hdrAuto", "Automatic" }, tHdrOff{ "hdrOff", "Off" }, tHdrLight{ "hdrLight", "Brightness in HDR" }, tHdrNo{ "hdrNo", "The TV does not get HDR right now. Check HDR in the PS5’s settings." },
+    tHdrClosed{ "hdrClosed", "This app was added to the PS5 without HDR. Remove it here, open yTUNE5 under Media, and add it again in Settings." }, hSong{ "songs", "Songs" }, hPages{ "pages", "Pages" };
 const char *const iPlay = "M8 5v14l11-7z", *const iPause = "M6 5h4v14H6zM14 5h4v14h-4z", *const iNext = "M6 18l8.5-6L6 6zM16 6h2v12h-2z", *const iPrev = "M6 6h2v12H6zM9.5 12L18 18V6z", *const iMix = "M10.6 9.2L5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zM14.8 13.4l-1.4 1.4 3.1 3.2-2 2H20v-5.5l-2 2z",
     *const iAgain = "M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z", *const iHeart = "M12 21l-1.5-1.3C5.4 15.1 2 12 2 8.3 2 5.3 4.4 3 7.4 3 9.1 3 10.8 3.8 12 5.1c1.2-1.3 2.9-2.1 4.6-2.1C19.6 3 22 5.3 22 8.3c0 3.7-3.4 6.8-8.5 11.4z", *const iNote = "M14 17c0 2.2-1.8 4-4 4-2.2 0-4-1.8-4-4 0-2.2 1.8-4 4-4 2.2 0 4 1.8 4 4zM12 3h6v4h-4v10h-2z", *const iFind = "M14.2 15.6l1.4-1.4 5.2 5.2-1.4 1.4z";
 
@@ -75,7 +76,8 @@ void act(const char *what, double value = 0, const char *id = "", bool redraw = 
 // ---- pages
 enum Kind { HOME, SEARCH, QUEUE, SETTINGS, LIST, ARTIST };
 enum Type { HEAD, TEXT, SHELF, SONG, TOP, BUTTONS, CODE, TOGGLE };
-enum Do { RETRY = 1, SIGNIN, SIGNOUT, TOSETTINGS, CLEAR, PLAY, SHUFFLE, FIELD, KIND, ENDLESS, TILE, GAMEGONE };
+bool hdr = true; int nits = 300; void lights() { char t[20]; snprintf(t, sizeof(t), "%d %d", hdr, nits); keep("light", t, strlen(t)); light(hdr, nits); }
+enum Do { RETRY = 1, SIGNIN, SIGNOUT, TOSETTINGS, CLEAR, PLAY, SHUFFLE, FIELD, KIND, ENDLESS, TILE, GAMEGONE, HDR, NITS };
 struct Button { const char *text; int what, arg; };
 struct Row { Type type; const char *text = "", *more = "", *code = "", *qr = ""; const Node *item[24] = {}; int n = 0, col = 0, index = 0, h = 0; float slide = 0; bool on = false; Button b[6] = {}; };
 struct Page { Kind kind; char id[200] = "", title[300] = "", picture[700] = ""; Doc docs[64]; int docCount = 0; Row *rows = nullptr; int rowCount = 0, room = 0, focus = 0, serial = 0, total = 0, from = 0, number = -1, filter = 0; float scroll = 0; bool busy = false, whole = false, failed = false; double again = 0; };
@@ -127,7 +129,7 @@ void arrived(Page &p, Doc d) {
         p.from += n; p.total = int(num(r, "total")); p.whole = !n || (num(r, "whole") != 0 && p.from >= p.total); settle(p); if (!p.whole) ask(p); return;
     }
     const int focus = p.focus, col = p.rowCount && p.focus < p.rowCount ? p.rows[p.focus].col : 0; const bool first = p.docCount == 0; const int from = p.from; const bool stay = p.kind == SETTINGS || (p.kind == QUEUE && !first); forget(p); p.from = from; p.docs[p.docCount++] = d;
-    if (p.kind == HOME) { if (num(r, "in") == 0) { words(p, tSignedOut()); buttons(p, { tSignIn(), SIGNIN, 0 }); } tilesOf(p, talk::at(r, "shelves"), false); if (p.rowCount < 3) { words(p, tEmpty()); buttons(p, { tRetry(), RETRY, 0 }); } }
+    if (p.kind == HOME) { if (num(r, "whole") == 0) p.again = sys::now() + 5; if (num(r, "in") == 0) { words(p, tSignedOut()); buttons(p, { tSignIn(), SIGNIN, 0 }); } tilesOf(p, talk::at(r, "shelves"), false); if (p.rowCount < 3) { words(p, tEmpty()); buttons(p, { tRetry(), RETRY, 0 }); } }
     else if (p.kind == ARTIST) { tilesOf(p, talk::at(r, "shelves"), false); if (!p.rowCount) { words(p, tEmpty()); buttons(p, { tRetry(), RETRY, 0 }); } }
     else if (p.kind == SEARCH) { searchRows(p); const int before = p.rowCount; tilesOf(p, talk::at(r, "shelves"), true); if (p.rowCount == before) { static char none[500]; filled(none, sizeof(none), tNoHits(), query); words(p, none); } p.focus = p.rowCount > before && can(p.rows[before]) ? before : 0; p.scroll = 0; settle(p); return; }
     else if (p.kind == QUEUE) {
@@ -142,6 +144,8 @@ void arrived(Page &p, Doc d) {
         if (!in && (*str(r, "code") || num(r, "busy") != 0)) p.again = sys::now() + 2.5;
         add(p, HEAD, 84).text = tPlayback(); Row &t = add(p, TOGGLE, 88); t.text = tEndless(); t.n = 1; words(p, tGoesOn());
         if (*str(r, "phone")) { add(p, HEAD, 84).text = tPhone(); Row &c = add(p, CODE, 230); c.text = tPhoneText(); c.more = str(r, "phone"); c.code = str(r, "key"); c.qr = str(r, "phoneQr"); }
+        add(p, HEAD, 84).text = "HDR"; words(p, !hdr ? tHdrText() : lit() == LightClosed ? tHdrClosed() : lit() == LightNo ? tHdrNo() : tHdrText()); buttons(p, { tHdrAuto(), HDR, 1 }, { tHdrOff(), HDR, 0 });
+        if (hdr && lit() != LightClosed && lit() != LightNo) { words(p, tHdrLight()); buttons(p, { "200 nits", NITS, 200 }, { "250 nits", NITS, 250 }, { "300 nits", NITS, 300 }, { "400 nits", NITS, 400 }); }
         if (talk::at(r, "tile")) { const bool on = num(r, "tile") != 0; add(p, HEAD, 84).text = tTile(); words(p, on ? tTileOn() : tTileText()); if (*str(r, "tileWhy")) words(p, str(r, "tileWhy")); buttons(p, { on ? tTileGone() : tTileAdd(), TILE, !on }); }
         if (num(r, "game") != 0) { add(p, HEAD, 84).text = tGame(); words(p, tGameBack()); buttons(p, { tGameGone(), GAMEGONE, 0 }); }
         static char about[200]; snprintf(about, sizeof(about), "yTUNE5 %s. %s: %s", str(r, "version"), tSound(), str(r, "sound")); words(p, about);
@@ -170,6 +174,7 @@ void press(const Button &b) {
     switch (b.what) {
         case RETRY: ask(*page); break; case SIGNIN: post("/api/signin", print("{}"), nullptr, nullptr, true); if (page->kind != SETTINGS) to(3); break; case SIGNOUT: post("/api/signout", print("{}"), nullptr, nullptr, true); forget(tabs[0]); break;
         case CLEAR: act("clear", 0, "", true); break; case PLAY: playList(page->id, 0, "", false); break; case SHUFFLE: playList(page->id, 0, "", true); break;
+        case HDR: hdr = b.arg; lights(); ask(*page); break; case NITS: nits = b.arg; lights(); dirty = true; break;
         case TILE: post("/api/tile", print("{\"on\":%d}", b.arg), nullptr, nullptr, true); break; case GAMEGONE: post("/api/game", print("{\"on\":0,\"inside\":1}"), "", nullptr); closing = true; break;
         case FIELD: typing = keyboard(tFind(), query) ? 1 : 0; if (!typing) say(tFailed()); break; case KIND: page->filter = b.arg; ask(*page); break; default: break;
     }
@@ -204,7 +209,7 @@ void keys(uint32_t k, uint32_t r) {
 // ---- drawing
 void art(const char *url, int x, int y, int size, int round) { if (const draw::Picture *p = covers::get(url, size)) draw::picture(*p, x, y, round); else { draw::fill({ x, y, size, size }, 0xff3a1216, round); draw::icon(iNote, x + size / 4, y + size / 4, size / 2, 0xff7a2a31); } }
 void qr(const char *svg, int x, int y, int size) { const char *v = strstr(svg, "viewBox='0 0 "); const int n = v ? atoi(v + 13) : 0; if (n < 10) return; const int s = size / n, o = (size - s * n) / 2; draw::fill({ x, y, size, size }, 0xffffffff, 10); if (!(v = strstr(v, " d='"))) return; for (v += 4; *v == 'M';) { const int a = atoi(++v); while (*v != ',' && *v) ++v; const int b = *v ? atoi(++v) : 0; draw::fill({ x + o + a * s, y + o + b * s, s, s }, 0xff000000); while (*v && *v != 'M' && *v != '\'') ++v; } }
-int buttonsAt(const Row &r, int x, int y, bool on, int filter) { for (int i = 0; i < r.n; ++i) { const Button &b = r.b[i]; const bool field = b.what == FIELD, strong = b.what == PLAY || b.what == SIGNIN || (b.what == KIND && b.arg == filter); const int w = field ? 900 : draw::width(b.text, 28, Strong) + 56; draw::fill({ x, y, w, 64 }, strong ? kRed : kRaised, 14); if (!strong) draw::ring({ x, y, w, 64 }, kLine, 2, 14); if (field) { draw::icon(iFind, x + 20, y + 15, 34, kQuiet); draw::ring({ x + 23, y + 18, 23, 23 }, kQuiet, 3, 12); } draw::text(b.text, x + (field ? 72 : 28), y + 42, 28, field && !*query ? kQuiet : kInk, field ? draw::Text : Strong, field ? 800 : 0); if (on && i == r.col) draw::ring({ x - 7, y - 7, w + 14, 78 }, kInk, 4, 20); x += w + 20; } return x; }
+int buttonsAt(const Row &r, int x, int y, bool on, int filter) { for (int i = 0; i < r.n; ++i) { const Button &b = r.b[i]; const bool field = b.what == FIELD, strong = b.what == PLAY || b.what == SIGNIN || (b.what == KIND && b.arg == filter) || (b.what == HDR && b.arg == hdr) || (b.what == NITS && b.arg == nits); const int w = field ? 900 : draw::width(b.text, 28, Strong) + 56; draw::fill({ x, y, w, 64 }, strong ? kRed : kRaised, 14); if (!strong) draw::ring({ x, y, w, 64 }, kLine, 2, 14); if (field) { draw::icon(iFind, x + 20, y + 15, 34, kQuiet); draw::ring({ x + 23, y + 18, 23, 23 }, kQuiet, 3, 12); } draw::text(b.text, x + (field ? 72 : 28), y + 42, 28, field && !*query ? kQuiet : kInk, field ? draw::Text : Strong, field ? 800 : 0); if (on && i == r.col) draw::ring({ x - 7, y - 7, w + 14, 78 }, kInk, 4, 20); x += w + 20; } return x; }
 void clock(char *b, size_t n, double s) { const int t = s > 0 ? int(s) : 0; if (t >= 3600) snprintf(b, n, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60); else snprintf(b, n, "%d:%02d", t / 60, t % 60); }
 void row(Page &p, Row &r, int y, bool on) {
     switch (r.type) {
@@ -255,7 +260,8 @@ void drawAll() {
 
 bool start() {
     draw::screen = static_cast<uint32_t *>(take(size_t(W) * H * 4)); if (!draw::screen || !draw::start()) return false;
-    size_t n; if (char *t = kept("words.json", n)) speak(t); language(); reload = false; look();
+    size_t n; if (char *t = kept("light", n)) { int on = 1, v = 300; if (sscanf(t, "%d %d", &on, &v) == 2) { hdr = on != 0; nits = v < 200 ? 200 : v > 400 ? 400 : v; } give(t); } light(hdr, nits);
+    if (char *t = kept("words.json", n)) speak(t); language(); reload = false; look();
     covers::start(); bool ok = sys::thread(looking, nullptr) && sys::thread(doing, nullptr); for (int i = 0; i < 2; ++i) ok &= sys::thread(loading, nullptr); return ok;
 }
 bool frame(uint32_t pressed, uint32_t repeated) {
@@ -264,6 +270,7 @@ bool frame(uint32_t pressed, uint32_t repeated) {
     if (first) { first = false; show(&tabs[0]); }
     if (away && !out) { covers::again(); if (!page->busy) ask(*page); dirty = true; } if (away != out) dirty = true; away = out;
     for (int i = 0; i < n; ++i) { if (done[i].page && done[i].page->serial == done[i].serial) { if (menu.open && done[i].page == page) menu.open = false; arrived(*done[i].page, done[i].doc); } else talk::drop(done[i].doc); dirty = true; }
+    static Light lit = sys::lit(); if (lit != sys::lit()) { lit = sys::lit(); if (page->kind == SETTINGS && !page->busy) ask(*page); }
     if (redo || (page->kind == QUEUE && was != now_.number && !page->busy) || (page->again > 0 && sys::now() > page->again && !page->busy)) ask(*page);
     if (big && !now_.any) big = false; if (covers::changed()) dirty = true;
     if (typing) { char t[200]; const int k = keyboardSays(t, sizeof(t)); if (k) { typing = 0; dirty = true; if (k > 0 && *t) { copy(query, t); Page &p = tabs[1]; p.filter = 0; if (page != &p) to(1); searchRows(p); ask(p); } } }

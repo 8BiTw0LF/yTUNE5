@@ -10,6 +10,7 @@ yTUNE5 is GPL-3.0-or-later (`LICENSE`). Parts of it come from other projects, an
 | `shell/places.hpp`, the menu entry in `shell/worker.cpp` | YTune | GPL-3.0-or-later |
 | `shell/`, the tile and the message in `src/console.cpp` | [YT Music for PS5](https://github.com/fynnnnnnn/homebrew) by fynnnnnnn at e7b9994, there from [n-zik-ps5](https://github.com/DevVeda/n-zik-ps5), [librespot-ps5](https://github.com/stupiditytries/librespot-ps5), [shsrv](https://github.com/ps5-payload-dev/shsrv) by John Törnblom, miami-ytradio and BrowserPS5 | GPL-3.0-or-later |
 | `src/music.cpp`: where things lie in YouTube Music's answers | YT Music for PS5 | GPL-3.0-or-later |
+| `app/light.cpp` and the HDR part of `app/ps5.cpp` | VeyAmux for PS5 (`app/screen.cpp`). That a title must be added to the console with HDR in its description was found by [EVO Player](https://github.com/sainsaji/EVO-PLAYER-PS5) | GPL-3.0-or-later |
 | `app/ps5.cpp`: how the picture, the controller and the keyboard are called | [JuiceBox for PS5](https://github.com/kazunull/JuiceBox) by kazunull (GPL-3.0). The picture's layout in memory is from the PS5 port of [SDL2](https://github.com/ps5-payload-dev/SDL) (zlib licence) | GPL-3.0-or-later |
 | In the app: its start code, `sce_module/libc.prx`, and the tool that packs it | [ps5-native-app-boilerplate](https://github.com/BlackBearRevived/ps5-native-app-boilerplate) by BlackBearReloaded at 1b8dc01 | GPL-3.0-or-later |
 | `vendor/stb/` | [stb_image and stb_truetype](https://github.com/nothings/stb) by Sean Barrett | MIT or public domain |

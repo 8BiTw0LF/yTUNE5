@@ -87,5 +87,12 @@
 "gameGone": "Remove the app",
 "gameSwap": "The first time it opens, the tile under Media goes away.",
 "gameBack": "The tile under Media comes back, and this app closes.",
-"again": "The PS5’s menus started anew. Send ytune5.elf again to get the sound back."
+"again": "The PS5’s menus started anew. Send ytune5.elf again to get the sound back.",
+"ytRobot": "YouTube takes your network for a robot and sends nothing right now. Turn off a VPN, restart your router, or try again in a while.",
+"hdrText": "Brighter, richer colours on an HDR TV.",
+"hdrAuto": "Automatic",
+"hdrOff": "Off",
+"hdrLight": "Brightness in HDR",
+"hdrNo": "The TV does not get HDR right now. Check HDR in the PS5’s settings.",
+"hdrClosed": "This app was added to the PS5 without HDR. Remove it here, open yTUNE5 under Media, and add it again in Settings."
 }

@@ -10,7 +10,7 @@ fi
 (cd "$kit/runtime" && sha256sum -c --quiet libc.prx.sha256); mkdir -p "$o" "$out"/{sce_sys,sce_module,fonts}
 cxx=("$sdk/bin/prospero-clang++" -std=c++20 -O2 -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-stack-protector -fno-plt -fvisibility-nodllstorageclass=default -ffunction-sections -fdata-sections
      -Wall -Wextra -Wno-missing-field-initializers -Wno-misleading-indentation -Wno-missing-braces -Wno-unused-function); objects=()
-for s in "$kit/tooling/native/app_crt.cpp" "$root"/app/{draw,talk,covers,ui,ps5}.cpp; do t=$o/$(basename "$s" .cpp).o; objects+=("$t"); "${cxx[@]}" -c "$s" -o "$t"; done
+for s in "$kit/tooling/native/app_crt.cpp" "$root"/app/{draw,light,talk,covers,ui,ps5}.cpp; do t=$o/$(basename "$s" .cpp).o; objects+=("$t"); "${cxx[@]}" -c "$s" -o "$t"; done
 ld=$(command -v ld.lld-18 || command -v ld.lld); "$sdk/bin/prospero-clang" -O2 -fPIC -c "$root/app/commondialog.c" -o "$o/commondialog.o"; "$ld" -m elf_x86_64 -shared -soname libSceCommonDialog.sprx -o "$o/libSceCommonDialog.so" "$o/commondialog.o"
 # only what a title on the console is given: anything else would be empty there, and end the app at its first call
 libs=("$o/libSceCommonDialog.so"); for l in kernel SceLibcInternal SceSystemService SceUserService ScePad SceVideoOut SceSysmodule SceImeDialog; do libs+=("$sdk/target/lib/lib$l.so"); done

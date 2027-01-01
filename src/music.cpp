@@ -184,17 +184,17 @@ std::string Service::remix(const char *what, const std::string &fields, int &sta
     const net::Reply a = net::fetch(r); status = a.status; if (!a.ok()) logLine("music: %s: %d", what, a.status); return a.ok() ? a.body : std::string();
 }
 
-std::vector<Shelf> Service::home() {
-    std::vector<Shelf> out; int status = 0; const auto add = [&](std::vector<Shelf> more, size_t most) { for (Shelf &s : more) { if (out.size() >= most) return; if (s.title.empty()) s.title = speak::say("forYou"); if (std::none_of(out.begin(), out.end(), [&](const Shelf &o) { return o.title == s.title; })) out.push_back(std::move(s)); } };
+std::vector<Shelf> Service::home(bool &whole) {      // whole: everything that was asked for was answered
+    std::vector<Shelf> out; int status = 0; whole = true; const auto came = [&] { if (status == 0 || status == 401 || status == 403 || status == 429 || status >= 500) whole = false; }; const auto add = [&](std::vector<Shelf> more, size_t most) { for (Shelf &s : more) { if (out.size() >= most) return; if (s.title.empty()) s.title = speak::say("forYou"); if (std::none_of(out.begin(), out.end(), [&](const Shelf &o) { return o.title == s.title; })) out.push_back(std::move(s)); } };
     if (signedIn()) {
         Shelf mine; mine.id = "lists"; mine.title = speak::say("yourLists"); mine.tiles.push_back({ "list", "LM", speak::say("liked"), "", "", "" });
         for (Shelf &s : read::shelves(tv("\"browseId\":\"FEmusic_liked_playlists\"", status))) for (Tile &t : s.tiles) if (t.kind == "list" && t.id != "LM" && t.id != "WL") mine.tiles.push_back(std::move(t));
-        out.push_back(std::move(mine));
+        came(); out.push_back(std::move(mine));
         Shelf albums; albums.id = "albums"; albums.title = speak::say("yourAlbums"); for (Shelf &s : read::shelves(tv("\"browseId\":\"FEmusic_liked_albums\"", status))) for (Tile &t : s.tiles) if (t.kind != "song" && t.kind != "artist") albums.tiles.push_back(std::move(t));
-        if (!albums.tiles.empty()) out.push_back(std::move(albums));
-        add(read::shelves(tv("\"browseId\":\"FEtopics_music\"", status)), 12);
+        came(); if (!albums.tiles.empty()) out.push_back(std::move(albums));
+        add(read::shelves(tv("\"browseId\":\"FEtopics_music\"", status)), 12); came();
     }
-    std::string more, body = remix("browse", "\"browseId\":\"FEmusic_home\"", status);
+    std::string more, body = remix("browse", "\"browseId\":\"FEmusic_home\"", status); came();
     for (int i = 0; i < 3 && !body.empty() && out.size() < 16; ++i) { add(read::shelves(body), 16); more = further(J::parse(body, nullptr, false)); if (more.empty()) break; body = remix("browse", "\"continuation\":" + text(more), status); }
     for (size_t i = 0; i < out.size(); ++i) if (out[i].id.empty()) out[i].id = "shelf" + std::to_string(i);
     return out;
@@ -252,7 +252,7 @@ Sound Service::sound(const std::string &id, double from) {
     const auto done = [&](Sound s, int voice) { std::lock_guard l(m_); for (const int f : failed) shut_[f] = clockNow() + 600; lastVoice_ = voice; s.voice = voice; s.why.clear(); logLine("music: %s, as %s", s.kind.c_str(), kVoices[voice].tag); return s; };
     // VISIONOS gives whole files, but not to every visitor: some get pieces, and those end after a minute. So a new visitor asks once more, and then
     // the television's. The others give pieces at best
-    static const int order[5] = { Vision, Tv, OldTv, Web, Phone }; int guest = 0; std::unique_ptr<net::Line> own;
+    static const int order[5] = { Vision, Tv, OldTv, Web, Phone }; int guest = 0; std::unique_ptr<net::Line> own; std::string given;        // (given: whom it names while it refuses; it may let that one in)
     std::vector<int> later; bool stop = false;         // (those that refused a short while ago are asked last)
     for (size_t k = 0; !stop && !quit_ && k < 5 + later.size(); ++k) {
         const int voice = k >= 5 ? later[k - 5] : order[k]; const bool mine = in && (voice == Tv || voice == OldTv);
@@ -262,6 +262,7 @@ Sound Service::sound(const std::string &id, double from) {
         net::Line *line = &lines[mine]; std::string who = known.visitor;
         if (voice == Vision && guest < 2) {
             who.clear(); if (!guest) { std::lock_guard l(m_); who = visitor_; }
+            if (guest == 1 && !given.empty()) { who = given; if (own) line = own.get(); }
             if (who.empty()) { own = std::make_unique<net::Line>(); own->cookies = true; line = own.get(); who = visitor(Vision, id, *own); if (who.empty()) { line = &lines[0]; who = known.visitor; guest = 2; } }
         }
         const auto another = [&] { if (voice != Vision || guest >= 2) return false; ++guest; --k; std::lock_guard l(m_); visitor_.clear(); return true; };
@@ -271,7 +272,7 @@ Sound Service::sound(const std::string &id, double from) {
         if (status == 0) { out.why = speak::say("ytAway"); continue; }
         if (!a.visitor.empty()) { std::lock_guard l(m_); if (known_[mine].visitor.empty()) known_[mine].visitor = a.visitor; }
         if (a.status != "OK") {
-            logLine("music: as %s: %s", kVoices[voice].tag, a.status.c_str()); if (!a.reason.empty()) reason = a.reason;
+            logLine("music: as %s: %s%s%.60s", kVoices[voice].tag, a.status.c_str(), a.reason.empty() ? "" : ", ", a.reason.c_str()); if (voice == Vision && a.status == "LOGIN_REQUIRED") { out.robot = true; given = a.visitor == who ? "" : a.visitor; } if (!a.reason.empty()) reason = a.reason;
             if (a.status == "LOGIN_REQUIRED" && another()) continue;
             if (a.status == "LOGIN_REQUIRED" || a.status == "AGE_CHECK_REQUIRED" || a.status == "AGE_VERIFICATION_REQUIRED" || a.status == "CONTENT_CHECK_REQUIRED") { if (in && !mine) continue; if (!in) out.why = speak::say("ytSignIn"); stop = true; }      // (YouTube wants to know who is listening: that is for the user to answer)
             continue;

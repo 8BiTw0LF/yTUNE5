@@ -19,5 +19,9 @@ char *kept(const char *name, size_t &size);
 bool thread(void *(*run)(void *), void *with);
 bool keyboard(const char *title, const char *first);   // opens the console's own
 int keyboardSays(char *text, size_t room);             // 0: still open, 1: text is there, -1: closed
+// The picture in HDR, if the console gives it to this title and the television takes it
+enum Light { LightOff, LightOn, LightTried, LightNo, LightClosed };       // No: the television gets ordinary colour. Closed: the app was added to the console without HDR
+void light(bool want, int nits);                       // nits: how bright white is
+Light lit();
 extern const char *const fonts;                        // the folder of the app's own
 }

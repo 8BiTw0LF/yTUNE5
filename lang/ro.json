@@ -87,5 +87,12 @@
 "gameGone": "Elimină aplicația",
 "gameSwap": "La prima deschidere, pictograma din Media dispare.",
 "gameBack": "Pictograma din Media revine, iar această aplicație se închide.",
-"again": "Meniurile PS5 au repornit. Trimite din nou ytune5.elf ca să revină sunetul."
+"again": "Meniurile PS5 au repornit. Trimite din nou ytune5.elf ca să revină sunetul.",
+"ytRobot": "YouTube crede că rețeaua ta este un robot și nu trimite nimic acum. Oprește VPN-ul, repornește routerul sau încearcă mai târziu.",
+"hdrText": "Culori mai luminoase și mai bogate pe un televizor HDR.",
+"hdrAuto": "Automat",
+"hdrOff": "Oprit",
+"hdrLight": "Luminozitate în HDR",
+"hdrNo": "Televizorul nu primește HDR acum. Verifică HDR în setările PS5.",
+"hdrClosed": "Aplicația a fost adăugată pe PS5 fără HDR. Elimin-o aici, deschide yTUNE5 din Media și adaug-o din nou în Setări."
 }

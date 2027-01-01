@@ -87,5 +87,12 @@
 "gameGone": "Uygulamayı kaldır",
 "gameSwap": "İlk açılışta Medya altındaki simge kaybolur.",
 "gameBack": "Medya altındaki simge geri gelir ve bu uygulama kapanır.",
-"again": "PS5 menüleri yeniden başladı. Sesi geri getirmek için ytune5.elf dosyasını tekrar gönder."
+"again": "PS5 menüleri yeniden başladı. Sesi geri getirmek için ytune5.elf dosyasını tekrar gönder.",
+"ytRobot": "YouTube ağını robot sanıyor ve şu anda hiçbir şey göndermiyor. VPN’i kapat, modemini yeniden başlat ya da daha sonra tekrar dene.",
+"hdrText": "HDR TV’de daha parlak ve zengin renkler.",
+"hdrAuto": "Otomatik",
+"hdrOff": "Kapalı",
+"hdrLight": "HDR parlaklığı",
+"hdrNo": "TV şu anda HDR almıyor. PS5 ayarlarında HDR’yi kontrol et.",
+"hdrClosed": "Bu uygulama PS5’e HDR olmadan eklendi. Buradan kaldır, Medya altında yTUNE5’i aç ve Ayarlar’dan yeniden ekle."
 }

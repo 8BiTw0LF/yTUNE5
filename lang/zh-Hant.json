@@ -87,5 +87,12 @@
 "gameGone": "移除應用程式",
 "gameSwap": "首次開啟後，「媒體」中的圖示會消失。",
 "gameBack": "「媒體」中的圖示會恢復，此應用程式會關閉。",
-"again": "PS5 的選單已重新啟動。請再次傳送 ytune5.elf 以恢復聲音。"
+"again": "PS5 的選單已重新啟動。請再次傳送 ytune5.elf 以恢復聲音。",
+"ytRobot": "YouTube 認為您的網路是機器人，目前不傳送任何內容。請關閉 VPN、重新啟動路由器，或稍後再試。",
+"hdrText": "在 HDR 電視上呈現更明亮、更豐富的色彩。",
+"hdrAuto": "自動",
+"hdrOff": "關閉",
+"hdrLight": "HDR 亮度",
+"hdrNo": "電視目前沒有收到 HDR。請檢查 PS5 設定中的 HDR。",
+"hdrClosed": "此應用程式加入 PS5 時未啟用 HDR。請在此移除它，開啟媒體中的 yTUNE5，然後在設定中重新加入。"
 }

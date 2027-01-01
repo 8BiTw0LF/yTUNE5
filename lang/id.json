@@ -87,5 +87,12 @@
 "gameGone": "Hapus aplikasi",
 "gameSwap": "Saat pertama kali dibuka, ikon di Media akan hilang.",
 "gameBack": "Ikon di Media akan kembali dan aplikasi ini akan ditutup.",
-"again": "Menu PS5 dimulai ulang. Kirim ytune5.elf lagi agar suaranya kembali."
+"again": "Menu PS5 dimulai ulang. Kirim ytune5.elf lagi agar suaranya kembali.",
+"ytRobot": "YouTube mengira jaringanmu robot dan saat ini tidak mengirim apa pun. Matikan VPN, mulai ulang router, atau coba lagi nanti.",
+"hdrText": "Warna lebih terang dan kaya di TV HDR.",
+"hdrAuto": "Otomatis",
+"hdrOff": "Mati",
+"hdrLight": "Kecerahan HDR",
+"hdrNo": "TV sedang tidak menerima HDR. Periksa HDR di pengaturan PS5.",
+"hdrClosed": "Aplikasi ini ditambahkan ke PS5 tanpa HDR. Hapus di sini, buka yTUNE5 di Media, lalu tambahkan lagi di Pengaturan."
 }

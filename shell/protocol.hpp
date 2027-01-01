@@ -48,7 +48,7 @@ struct Command { std::uint64_t token = 0, seq = 0; int action = Stop, ownership 
 struct Status {
     std::uint64_t token = 0, seq = 0, at_ms = 0;
     int action = Stop, ownership = Direct, playing = 0, frames_k = 0, underruns = 0, queued = 0;
-    int rc_open = 0, rc_output = 0, rc_add = 0, rc_play = 0, rc_tag = 0, tag_before = -1, src_playing = -1;
+    int rc_open = 0, rc_output = 0, rc_add = 0, rc_play = 0, rc_tag = 0, tag_before = -1, src_playing = -1, src_again = 0;
     int entry = 0, presses = 0, pressed = 0; // entry: 1 in the console's menus. presses counts, pressed: -1 it paused, 1 it went on
 };
 

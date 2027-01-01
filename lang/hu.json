@@ -87,5 +87,12 @@
 "gameGone": "Alkalmazás eltávolítása",
 "gameSwap": "Az első megnyitáskor eltűnik a Média alatti ikon.",
 "gameBack": "A Média alatti ikon visszatér, ez az alkalmazás pedig bezárul.",
-"again": "A PS5 menüi újraindultak. Küldd el újra az ytune5.elf fájlt, hogy visszatérjen a hang."
+"again": "A PS5 menüi újraindultak. Küldd el újra az ytune5.elf fájlt, hogy visszatérjen a hang.",
+"ytRobot": "A YouTube robotnak véli a hálózatodat, és most nem küld semmit. Kapcsold ki a VPN-t, indítsd újra a routert, vagy próbáld meg később.",
+"hdrText": "Világosabb, élénkebb színek HDR tévén.",
+"hdrAuto": "Automatikus",
+"hdrOff": "Ki",
+"hdrLight": "Fényerő HDR-ben",
+"hdrNo": "A tévé most nem kap HDR-t. Ellenőrizd a HDR-t a PS5 beállításaiban.",
+"hdrClosed": "Ez az app HDR nélkül került a PS5-re. Távolítsd el itt, nyisd meg a yTUNE5-öt a Médiában, és add hozzá újra a Beállításokban."
 }

@@ -87,5 +87,12 @@
 "gameGone": "Xóa ứng dụng",
 "gameSwap": "Khi mở lần đầu, biểu tượng trong mục Phương tiện sẽ biến mất.",
 "gameBack": "Biểu tượng trong mục Phương tiện sẽ trở lại và ứng dụng này sẽ đóng.",
-"again": "Các menu của PS5 đã khởi động lại. Hãy gửi lại ytune5.elf để có lại âm thanh."
+"again": "Các menu của PS5 đã khởi động lại. Hãy gửi lại ytune5.elf để có lại âm thanh.",
+"ytRobot": "YouTube cho rằng mạng của bạn là rô-bốt và hiện không gửi gì. Hãy tắt VPN, khởi động lại bộ định tuyến hoặc thử lại sau.",
+"hdrText": "Màu sáng và rực rỡ hơn trên TV HDR.",
+"hdrAuto": "Tự động",
+"hdrOff": "Tắt",
+"hdrLight": "Độ sáng HDR",
+"hdrNo": "TV hiện không nhận HDR. Hãy kiểm tra HDR trong cài đặt PS5.",
+"hdrClosed": "Ứng dụng này được thêm vào PS5 mà không có HDR. Hãy gỡ ở đây, mở yTUNE5 trong Phương tiện và thêm lại trong Cài đặt."
 }

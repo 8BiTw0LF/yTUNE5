@@ -31,7 +31,7 @@ private:
     void run(); void go(size_t place); void mix(); void cut(bool stream); void onwards(); void goOn(Song last, unsigned token); Sound fetch(const Song &s, unsigned round, double at);
     size_t song(size_t place) const { return order_.empty() ? place : order_[place]; }
     Service &service_; Out &out_; std::string file_; std::mutex m_; std::condition_variable cv_; std::thread thread_;
-    std::vector<Song> songs_; std::vector<size_t> order_; size_t place_ = 0; std::string list_, name_, error_; bool paused_ = true, shuffle_ = false, endless_ = true, looking_ = false, quit_ = false, dropped_ = false, active_ = false; int repeat_ = 0, volume_ = 100, failures_ = 0;
+    std::vector<Song> songs_; std::vector<size_t> order_; size_t place_ = 0; std::string list_, name_, error_; bool paused_ = true, shuffle_ = false, endless_ = true, looking_ = false, quit_ = false, dropped_ = false, active_ = false; int repeat_ = 0, volume_ = 100, failures_ = 0, robots_ = 0;
     unsigned number_ = 1, token_ = 0; double from_ = 0, length_ = 0; std::string asked_; std::atomic<unsigned> round_{ 1 }; std::atomic<double> written_{ 0 }; std::atomic<bool> dirty_{ false };
     std::shared_ptr<vey::Stream> stream_; std::string aheadId_; std::shared_future<Sound> ahead_; std::mutex fileM_; std::mt19937 dice_{ std::random_device{}() };
 };

@@ -87,5 +87,12 @@
 "gameGone": "App verwijderen",
 "gameSwap": "Als je de app voor het eerst opent, verdwijnt de tegel onder Media.",
 "gameBack": "De tegel onder Media komt terug en deze app wordt gesloten.",
-"again": "De menu’s van de PS5 zijn opnieuw gestart. Stuur ytune5.elf nog eens om het geluid terug te krijgen."
+"again": "De menu’s van de PS5 zijn opnieuw gestart. Stuur ytune5.elf nog eens om het geluid terug te krijgen.",
+"ytRobot": "YouTube denkt dat je netwerk een robot is en stuurt nu niets. Zet een VPN uit, herstart je router of probeer het later opnieuw.",
+"hdrText": "Helderdere, rijkere kleuren op een HDR-tv.",
+"hdrAuto": "Automatisch",
+"hdrOff": "Uit",
+"hdrLight": "Helderheid in HDR",
+"hdrNo": "De tv krijgt nu geen HDR. Controleer HDR in de instellingen van de PS5.",
+"hdrClosed": "Deze app is zonder HDR aan de PS5 toegevoegd. Verwijder hem hier, open yTUNE5 onder Media en voeg hem bij Instellingen opnieuw toe."
 }

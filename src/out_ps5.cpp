@@ -24,7 +24,7 @@ void ShellOut::look(int pid, bool settled) {            // from the one thread t
     if (pid <= 0 || !settled || tried_ == pid) return;
     const int lock = card_lock(); if (lock < 0) return;    // (it is tried again)
     tried_ = pid; std::string info; struct stat s; const bool entry = stat("/data/ytune5/entry", &s) == 0; const bool ok = host_.start(info, entry); card_unlock(lock);
-    std::lock_guard l(m_); again_ = lost_ && !ok; usable_ = ok; lost_ = false; pid_ = pid; started_ = false; info_ = info; presses_ = 0; logLine("sound: %s (%s)", ok ? "ready" : "FAILED", info.c_str()); when_ = clockNow();
+    std::lock_guard l(m_); again_ = lost_ && !ok; usable_ = ok; lost_ = false; pid_ = pid; started_ = false; info_ = info; presses_ = 0; again2_ = 0; logLine("sound: %s (%s)", ok ? "ready" : "FAILED", info.c_str()); when_ = clockNow();
 }
 void ShellOut::drop() { if (fd_ >= 0) ::close(fd_); fd_ = -1; level_ = 0; at_ = clockNow(); }
 double ShellOut::level() { const double t = clockNow(); level_ = std::max(0., level_ - (t - at_) * 48000); at_ = t; return level_; }
@@ -50,7 +50,9 @@ void ShellOut::hold() { std::lock_guard l(m_); ++turn_; drop(); if (usable_ && s
 void ShellOut::rest() { std::lock_guard l(m_); ++turn_; drop(); if (usable_) { host_.command(shell::Stop, shell::Source); started_ = false; } }
 int ShellOut::pressed() {
     std::lock_guard l(m_); const double t = clockNow(); if (!usable_ || t - asked_ < .4) return 0;
-    asked_ = t; shell::Status s; if (!host_.status(s) || s.presses == presses_) return 0;
+    asked_ = t; shell::Status s; if (!host_.status(s)) return 0;
+    if (s.src_again > again2_) { again2_ = s.src_again; if (again2_ < 6) logLine("sound: the silent source stopped by itself; the music goes on"); }
+    if (s.presses == presses_) return 0;
     presses_ = s.presses; logLine("sound: the console %s", s.pressed < 0 ? "paused" : "went on"); if (s.pressed < 0) started_ = false; return s.pressed;
 }
 std::string ShellOut::state() { std::lock_guard l(m_); shell::Status s; const bool a = usable_ && host_.status(s); return std::string(usable_ ? "ready" : lost_ || !pid_ ? "waiting" : "failed") + (info_.empty() ? "" : ", " + info_) + (a ? ", menu entry " + std::string(s.entry ? "yes" : "no") + ", dry " + std::to_string(s.underruns) : ""); }

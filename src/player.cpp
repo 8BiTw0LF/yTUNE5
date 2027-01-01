@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "player.h"
+#include "words.h"
 
 #include <algorithm>
 #include <chrono>
@@ -162,15 +163,17 @@ void Player::run() {
         if (round_ != round) { if (dropped_ || songs_.empty() || songs_[song(place_)].id != of) { have = {}; of.clear(); } continue; }       // (only another place in the same song: its file is still good)
         if (end == End::Stopped) continue;
         if (end == End::Failed) {
-            logLine("music: a song at %.0f s: %s", where, error.c_str()); const bool had = bool(have.stream); const int voice = have.voice; have = {}; of.clear();
-            if (had && again < 3) { from_ = where; written_ = where; l.unlock(); service_.broke(voice); const int k = again + 1; have = fetch(s, round, where); of = s.id; again = k; if (have.stream || round_ != round) continue; l.lock(); if (round_ != round) continue; error = have.why; }
+            logLine("music: a song at %.0f s: %s", where, error.c_str()); const bool had = bool(have.stream); const int voice = have.voice; bool robot = have.robot; have = {}; of.clear();
+            if (had && again < 3) { from_ = where; written_ = where; l.unlock(); service_.broke(voice); const int k = again + 1; have = fetch(s, round, where); of = s.id; again = k; if (have.stream || round_ != round) continue; l.lock(); if (round_ != round) continue; error = have.why; robot = have.robot; }
+            // where YouTube takes this network for a robot, the next songs fare no better, and each question makes it worse
+            robots_ = robot ? robots_ + 1 : 0; const bool wall = robots_ >= 2; if (wall) error = speak::say("ytRobot");
             error_ = error; looking_ = false; of.clear();
-            if (++failures_ >= 4 || (place_ + 1 >= songs_.size() && repeat_ != All)) { paused_ = true; out_.hold(); continue; }
+            if (++failures_ >= 4 || wall || (place_ + 1 >= songs_.size() && repeat_ != All)) { paused_ = true; out_.hold(); continue; }
             const std::string why = error_; const int f = failures_; l.unlock(); for (int i = 0; i < 20 && round_ == round; ++i) std::this_thread::sleep_for(50ms); l.lock(); if (round_ != round) continue;
             go(place_ + 1 < songs_.size() ? place_ + 1 : 0); error_ = why; failures_ = f; continue;
         }
         // it was played to its end. The next one follows without throwing away what is still being heard
-        failures_ = 0; again = 0; if (where > 1) error_.clear();
+        failures_ = robots_ = 0; again = 0; if (where > 1) error_.clear();
         const auto follow = [&](size_t place) { place_ = place; from_ = 0; length_ = seconds(songs_[song(place)].length); written_ = out_.unheard() / kRate; from_ = 0; dirty_ = true; ++round_; };
         if (repeat_ == One) { follow(place_); continue; }
         have = {}; of.clear();

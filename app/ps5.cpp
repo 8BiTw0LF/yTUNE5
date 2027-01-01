@@ -14,6 +14,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "draw.h"
+#include "light.h"
 #include "sys.h"
 #include "ui.h"
 
@@ -37,6 +38,9 @@ int sceVideoOutIsFlipPending(int);
 int sceVideoOutAddFlipEvent(void *, int, void *);
 int sceVideoOutSubmitFlip(int, int, unsigned, int64_t);
 void sceVideoOutSetBufferAttribute2(Attribute *, uint64_t, uint32_t, uint32_t, uint32_t, uint64_t, uint32_t, uint64_t);
+int sceVideoOutSubmitChangeBufferAttribute2(int, int, Attribute *, void *);
+int sceVideoOutGetOutputStatus(int, void *);
+int sceVideoOutWaitVblank(int);
 int sceVideoOutRegisterBuffers2(int, int, int, Buffer *, int, Attribute *, int, void *);
 struct Pad { uint32_t buttons; uint8_t lx, ly, rx, ry, l2, r2; uint16_t gap; float motion[10]; uint8_t touch[24]; uint8_t connected; uint8_t rest[360]; };
 int scePadInit(void);
@@ -82,19 +86,38 @@ bool keyboard(const char *title, const char *first) { if (!ready || shown) retur
 int keyboardSays(char *text, size_t room) { if (!shown) return -1; const int s = sceImeDialogGetStatus(); if (s == 1 || (s == 0 && now() - since < 3)) return 0; Outcome o; memset(&o, 0, sizeof(o)); const bool good = s == 2 && sceImeDialogGetResult(&o) >= 0 && o.what == 0; if (good) narrow(typed, text, room); sceImeDialogTerm(); shown = false; return good ? 1 : -1; }
 
 // ---- the picture: two buffers in the video chip's own order
-static int video = -1, turn; static void *queue; static Buffer buffers[2]; static int64_t flips; constexpr size_t kRoom = 64u << 20; constexpr uint32_t TW = 512, TH = 128;
+static int video = -1, turn; static void *queue; static Buffer buffers[2]; static int64_t flips; constexpr size_t kRoom = 64u << 20; constexpr uint32_t TW = 512, TH = 128; constexpr uint64_t kPlain = 0x8000000022000000, kDeep = 0x8100070400000000;      // 8 bits, red first; 10 bits, blue first, BT.2020 with PQ
 static bool bad(const char *what, int rc) { if (rc) log("video: %s: %08x", what, unsigned(rc)); return rc != 0; }
 static bool videoStart() {
     video = sceVideoOutOpen(0xff, 0, 0, nullptr); if (video < 0) return !bad("open", video); intptr_t where = 0; void *m = nullptr; Attribute a; memset(&a, 0, sizeof(a));
     if (bad("memory", sceKernelAllocateMainDirectMemory(kRoom, 0x20000, 3, &where)) || bad("map", sceKernelMapDirectMemory(&m, kRoom, 0x33, 0, where, 0x20000))) return false; memset(m, 0, kRoom); memset(buffers, 0, sizeof(buffers)); buffers[0].data = m; buffers[1].data = static_cast<char *>(m) + kRoom / 2;
     if (bad("queue", sceKernelCreateEqueue(&queue, "ytune5")) || bad("event", sceVideoOutAddFlipEvent(queue, video, nullptr)) || bad("rate", sceVideoOutSetFlipRate(video, 0))) return false;
-    sceVideoOutSetBufferAttribute2(&a, 0x8000000022000000ull, 0, W, H, 0, 0, 0); return !bad("buffers", sceVideoOutRegisterBuffers2(video, 0, 0, buffers, 2, &a, 0, nullptr));
+    sceVideoOutSetBufferAttribute2(&a, kPlain, 0, W, H, 0, 0, 0); return !bad("buffers", sceVideoOutRegisterBuffers2(video, 0, 0, buffers, 2, &a, 0, nullptr));
+}
+// HDR: the buffers stay, the console only reads them as 10 bits of BT.2020 with PQ from the next picture on. From VeyAmux (app/screen.cpp); that a title has
+// to be added to the console with 0x20000000 in "attribute" was found by EVO Player.
+static bool want, changed, deep, wary; static int nits = 300; static Light state; static double turned;
+void light(bool on, int n) { static bool said; if (!said) { said = true; if (wary) { wary = false; if (on) { log("light: it went wrong the last time, so it stays off until it is chosen again"); on = false; } } } want = on; if (n != nits || !deep) light::white(nits = n); changed = true; }
+Light lit() { return state; }
+static void tried(bool now) { keep("light.tried", now ? "1" : "0", 1); }
+static bool depth(bool on) {
+    sceVideoOutWaitVblank(video); sceVideoOutWaitVblank(video); Attribute a; memset(&a, 0, sizeof(a)); sceVideoOutSetBufferAttribute2(&a, on ? kDeep : kPlain, 0, W, H, 0, 0, 0);
+    const int rc = sceVideoOutSubmitChangeBufferAttribute2(video, 0, &a, nullptr); log("light: %s: %08x", on ? "HDR" : "ordinary colour", unsigned(rc)); if (rc == 0) { deep = on; turned = now(); } else if (on) state = unsigned(rc) == 0x80290003u ? LightClosed : LightNo; return rc == 0;
+}
+static bool lights() {                                 // once for each picture's time. True: the picture has to be shown anew
+    static double began; if (!flips) return false; if (!began) began = now(); if (now() - began < .7) return false;      // (the console changes over at a picture: there must have been some)
+    if (changed) { changed = false; if (want == deep) return deep; if (want) { tried(true); state = LightTried; } else state = LightOff; const bool ok = depth(want); if (!ok) tried(false); return ok; }
+    if (state != LightTried || now() - turned < .5) return false;
+    struct { uint32_t size, range; uint64_t rate, flags, more[13]; } s; memset(&s, 0, sizeof(s)); const int rc = sceVideoOutGetOutputStatus(video, &s); const bool hdr = rc == 0 && (s.range == 2 || (s.flags & 1)); if (!hdr && now() - turned < 10) return false;
+    tried(false); log("light: the television gets %s (%08x, %u, %llx)", hdr ? "HDR" : "ordinary colour", unsigned(rc), s.range, (unsigned long long)s.flags); if (hdr || rc || s.range != 1) { state = LightOn; return false; }
+    state = LightNo; return depth(false);
 }
 static uint32_t place(uint32_t x, uint32_t y) { return (x & 1) | (x >> 1 & 1) << 1 | (y & 1) << 2 | (y >> 1 & 1) << 3 | (y >> 2 & 1) << 4 | (x >> 2 & 1) << 5 | ((x >> 3 ^ y >> 3) & 1) << 6 | ((x >> 4 ^ y >> 4) & 1) << 7 | ((x >> 6 ^ y >> 5) & 1) << 8 | ((x >> 5 ^ y >> 6) & 1) << 9 | (y >> 3 & 1) << 10 | (x >> 4 & 1) << 11 | (y >> 6 & 1) << 12 | (x >> 6 & 1) << 13 | (x >> 7 & 1) << 14 | (x >> 8 & 1) << 15; }
 __attribute__((target("ssse3"))) static void present() {
     for (int i = 0; i < 6 && sceVideoOutIsFlipPending(video) > 0; ++i) { struct kevent e; int n = 0; uint32_t wait = 20000; sceKernelWaitEqueue(queue, &e, 1, &n, &wait); } if (sceVideoOutIsFlipPending(video) > 0) return;
     auto *to = static_cast<uint32_t *>(buffers[turn].data); const __m128i swap = _mm_setr_epi8(2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15);
-    for (uint32_t y = 0; y < H; y += 8) { uint32_t *band = to + size_t(y / TH) * TH * W; const uint32_t row = place(0, y % TH); for (uint32_t x = 0; x < W; x += 4) { const uint32_t *s = draw::screen + size_t(y) * W + x; uint32_t *d = band + (x / TW) * TW * TH + (place(x % TW, 0) ^ row); for (int k = 0; k < 8; ++k, s += W, d += 4) _mm_stream_si128(reinterpret_cast<__m128i *>(d), _mm_shuffle_epi8(_mm_loadu_si128(reinterpret_cast<const __m128i *>(s)), swap)); } }
+    alignas(32) static uint32_t eight[8 * W]; const __m128i as = deep ? _mm_setr_epi8(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15) : swap;
+    for (uint32_t y = 0; y < H; y += 8) { const uint32_t *from = draw::screen + size_t(y) * W; if (deep) { light::turn(from, eight, 8 * W); from = eight; } uint32_t *band = to + size_t(y / TH) * TH * W; const uint32_t row = place(0, y % TH); for (uint32_t x = 0; x < W; x += 4) { const uint32_t *s = from + x; uint32_t *d = band + (x / TW) * TW * TH + (place(x % TW, 0) ^ row); for (int k = 0; k < 8; ++k, s += W, d += 4) _mm_stream_si128(reinterpret_cast<__m128i *>(d), _mm_shuffle_epi8(_mm_loadu_si128(reinterpret_cast<const __m128i *>(s)), as)); } }
     _mm_sfence(); static int said; const int rc = sceVideoOutSubmitFlip(video, turn, 1, flips++); if (rc && said++ < 10) log("video: flip: %08x", unsigned(rc)); if (!rc) turn ^= 1; if (flips == 1 && !rc) { sceSystemServiceHideSplashScreen(); log("the first picture"); }
 }
 
@@ -111,10 +134,10 @@ static uint32_t held() {
 int main() {
     using namespace sys; rename("/download0/log.txt", "/download0/log.before.txt"); out = open("/download0/log.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644); log("the app starts");
     sceUserServiceInitialize(nullptr); if (sceUserServiceGetForegroundUser(&user) != 0 || user <= 0) sceUserServiceGetInitialUser(&user); scePadInit(); padOpen(); log("user %08x, controller %d", unsigned(user), pad); keyboardStart();
-    if (!videoStart()) leave("no picture"); if (!ui::start()) leave("the app could not start");
+    if (!videoStart()) leave("no picture"); { size_t n; if (char *t = kept("light.tried", n)) { wary = *t == '1'; give(t); } } if (!ui::start()) leave("the app could not start");
     uint32_t before = held(); double since[32] = {}, last[32] = {};
     for (;;) {
         const double t = now(); const uint32_t k = held(); uint32_t repeated = k & ~before; for (int i = 0; i < 32; ++i) if (k >> i & 1) { if (!(before >> i & 1)) since[i] = last[i] = t; else if (t - since[i] > .35 && t - last[i] > .075) { last[i] = t; repeated |= 1u << i; } }
-        const uint32_t pressed = k & ~before; before = k; if (ui::frame(pressed, repeated)) present(); const double used = now() - t; if (used < .0155) rest(.0155 - used);
+        const uint32_t pressed = k & ~before; before = k; const bool fresh = ui::frame(pressed, repeated), other = lights(); if (fresh || other) present(); const double used = now() - t; if (used < .0155) rest(.0155 - used);
     }
 }

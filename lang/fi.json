@@ -87,5 +87,12 @@
 "gameGone": "Poista sovellus",
 "gameSwap": "Kun se avataan ensimmäisen kerran, Media-osion kuvake poistuu.",
 "gameBack": "Media-osion kuvake palaa, ja tämä sovellus sulkeutuu.",
-"again": "PS5:n valikot käynnistyivät uudelleen. Lähetä ytune5.elf uudelleen, niin ääni palaa."
+"again": "PS5:n valikot käynnistyivät uudelleen. Lähetä ytune5.elf uudelleen, niin ääni palaa.",
+"ytRobot": "YouTube luulee verkkoasi robotiksi eikä lähetä nyt mitään. Poista VPN käytöstä, käynnistä reititin uudelleen tai yritä myöhemmin uudelleen.",
+"hdrText": "Kirkkaammat ja täyteläisemmät värit HDR-televisiossa.",
+"hdrAuto": "Automaattinen",
+"hdrOff": "Pois",
+"hdrLight": "Kirkkaus HDR-tilassa",
+"hdrNo": "Televisio ei saa nyt HDR-kuvaa. Tarkista HDR PS5:n asetuksista.",
+"hdrClosed": "Sovellus lisättiin PS5:een ilman HDR:ää. Poista se tästä, avaa yTUNE5 Median alta ja lisää se uudelleen asetuksissa."
 }

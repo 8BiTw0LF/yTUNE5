@@ -23,7 +23,7 @@ std::vector<Song> radio(const std::string &json, const std::string &but);
 std::string large(const std::string &picture);         // a cover's address, for a large and square one
 }
 
-struct Sound { std::shared_ptr<vey::Stream> stream; double length = 0; std::string title, artist, kind, why; int voice = 0; bool live = false; };
+struct Sound { std::shared_ptr<vey::Stream> stream; double length = 0; std::string title, artist, kind, why; int voice = 0; bool live = false, robot = false; };        // robot: YouTube wanted to see that somebody signs in
 
 class Service : public vey::YouTube {
 public:
@@ -32,7 +32,7 @@ public:
     struct Account { bool in = false, busy = false; std::string code, address, message; };
     Account account();
 
-    std::vector<Shelf> home();                         // the user's own lists first
+    std::vector<Shelf> home(bool &whole);                         // the user's own lists first
     std::vector<Shelf> search(const std::string &words, const std::string &kind);          // kind: "", albums, artists, playlists
     std::vector<Shelf> page(const std::string &id);    // an artist
     List list(const std::string &id, const std::function<bool(const List &)> &sofar);      // sofar: page by page; false: enough

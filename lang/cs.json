@@ -87,5 +87,12 @@
 "gameGone": "Odebrat aplikaci",
 "gameSwap": "Po prvním otevření ikona v části Média zmizí.",
 "gameBack": "Ikona v části Média se vrátí a tato aplikace se zavře.",
-"again": "Nabídky PS5 se restartovaly. Pošlete ytune5.elf znovu, aby se zvuk vrátil."
+"again": "Nabídky PS5 se restartovaly. Pošlete ytune5.elf znovu, aby se zvuk vrátil.",
+"ytRobot": "YouTube považuje vaši síť za robota a teď nic neposílá. Vypněte VPN, restartujte router nebo to zkuste později.",
+"hdrText": "Jasnější a sytější barvy na HDR televizi.",
+"hdrAuto": "Automaticky",
+"hdrOff": "Vypnuto",
+"hdrLight": "Jas v HDR",
+"hdrNo": "Televize teď nedostává HDR. Zkontrolujte HDR v nastavení PS5.",
+"hdrClosed": "Aplikace byla do PS5 přidána bez HDR. Odeberte ji zde, otevřete yTUNE5 v Médiích a v Nastavení ji přidejte znovu."
 }

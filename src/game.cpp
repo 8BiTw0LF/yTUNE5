@@ -51,7 +51,8 @@ static bool put(const File &f, const std::string &is, const std::string &at) {  
     ok = fchmod(d, runs(f) ? 0755 : 0644) == 0 && ok; ok = fsync(d) == 0 && ok; ok = close(d) == 0 && ok; ok = ok && rename(part.c_str(), at.c_str()) == 0; if (!ok) { const int e = errno; unlink(part.c_str()); errno = e; } return ok;
 }
 static bool lay(std::string &why) {
-    int fresh = 0; for (int i = 0; i < kFileCount; ++i) { const std::string at = folder() + kFiles[i].name; const std::string data = whole(kFiles[i]); if (data.empty()) { why = kFiles[i].name; return false; } if (same(kFiles[i], data, at)) continue; if (!put(kFiles[i], data, at)) { why = std::string(kFiles[i].name) + ": " + std::strerror(errno); logLine("game: %s", why.c_str()); return false; } ++fresh; }
+    int fresh = 0; for (int i = 0; i < kFileCount; ++i) { const std::string at = folder() + kFiles[i].name; const std::string data = whole(kFiles[i]); if (data.empty()) { why = kFiles[i].name; return false; } if (same(kFiles[i], data, at)) continue; if (is(at) && std::strstr(kFiles[i].name, "param.json")) { logLine("game: it was added with another description, which stays until it is added anew"); continue; }      // (the console may not start a title that is not as it was added)
+        if (!put(kFiles[i], data, at)) { why = std::string(kFiles[i].name) + ": " + std::strerror(errno); logLine("game: %s", why.c_str()); return false; } ++fresh; }
     close(open(mark().c_str(), O_WRONLY | O_CREAT, 0644)); logLine("game: %d of %d files are new in %s", fresh, kFileCount, folder().c_str()); return true;
 }
 static int lookNew(const std::string &to) { int n = 0; struct stat s; if (stat(to.c_str(), &s) != 0 || !S_ISDIR(s.st_mode)) return 0; for (int i = 0; i < kFileCount; ++i) if (std::strstr(kFiles[i].name, "/pic")) { const std::string data = whole(kFiles[i]), at = to + (std::strrchr(kFiles[i].name, '/')); if (!data.empty() && !same(kFiles[i], data, at) && put(kFiles[i], data, at)) ++n; } return n; }

@@ -87,5 +87,12 @@
 "gameGone": "Quitar la aplicación",
 "gameSwap": "La primera vez que se abre, desaparece el icono de Multimedia.",
 "gameBack": "El icono de Multimedia vuelve y esta aplicación se cierra.",
-"again": "Los menús de la PS5 se han reiniciado. Envía ytune5.elf de nuevo para recuperar el sonido."
+"again": "Los menús de la PS5 se han reiniciado. Envía ytune5.elf de nuevo para recuperar el sonido.",
+"ytRobot": "YouTube cree que tu red es un robot y ahora no envía nada. Desactiva la VPN, reinicia el router o inténtalo de nuevo más tarde.",
+"hdrText": "Colores más vivos y brillantes en un televisor HDR.",
+"hdrAuto": "Automático",
+"hdrOff": "Desactivado",
+"hdrLight": "Brillo en HDR",
+"hdrNo": "El televisor no recibe HDR ahora. Comprueba el HDR en los ajustes de la PS5.",
+"hdrClosed": "Esta app se añadió a la PS5 sin HDR. Quítala aquí, abre yTUNE5 en Multimedia y vuelve a añadirla en Ajustes."
 }

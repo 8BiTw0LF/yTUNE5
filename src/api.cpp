@@ -43,10 +43,19 @@ std::string Api::address() const { const std::string ip = vey::net::here(); retu
 std::vector<Shelf> Api::home(bool fresh) {
     std::unique_lock l(m_); const bool in = service_.signedIn();
     if (homeBusy_) { if (!home_.empty() && in == homeIn_) return home_; cv_.wait_for(l, std::chrono::seconds(40), [&] { return !homeBusy_; }); return home_; }
-    const double age = clockNow() - homeWhen_; const bool good = !home_.empty() && in == homeIn_; if (good && !fresh && age < 600) return home_;
-    homeBusy_ = true; const auto load = [this, in] { std::vector<Shelf> h = service_.home(); std::lock_guard g(m_); if (!h.empty()) { home_ = std::move(h); homeWhen_ = clockNow(); homeIn_ = in; } else if (homeIn_ != in) home_.clear(); homeBusy_ = false; cv_.notify_all(); };
+    const double age = clockNow() - homeWhen_; const bool good = !home_.empty() && in == homeIn_ && homeWhole_; if (!fresh && (good ? age < 600 : !home_.empty() && in == homeIn_ && age < 30)) return home_;
+    homeBusy_ = true; const auto load = [this, in] {       // (what came while the network was away never takes the place of what is whole)
+        bool whole = false; std::vector<Shelf> h = service_.home(whole); std::lock_guard g(m_);
+        if (!h.empty() && (whole || !homeWhole_ || homeIn_ != in || home_.empty())) { home_ = std::move(h); homeWhen_ = clockNow(); homeIn_ = in; homeWhole_ = whole; } else if (homeIn_ != in) { home_.clear(); homeWhole_ = false; } homeBusy_ = false; cv_.notify_all();
+    };
     if (good) { std::thread(load).detach(); return home_; }       // the older ones at once, new ones for the next time
     l.unlock(); load(); l.lock(); return home_;
+}
+void Api::warm() {                                     // the first shelves are there before anyone looks. Loaded by itself after a restart, yTUNE5 is there before the network is
+    for (int i = 0; i < 60; ++i) {
+        home(true); { std::lock_guard l(m_); if (homeWhole_) { if (i) logLine("music: the lists came at try %d", i + 1); return; } }
+        for (int k = 0; k < (i < 24 ? 10 : 60); ++k) { std::this_thread::sleep_for(std::chrono::milliseconds(500)); std::lock_guard l(m_); if (homeWhole_) return; }
+    }
 }
 std::shared_ptr<Api::Kept> Api::list(const std::string &id, size_t upTo, double seconds, bool fresh) {
     std::unique_lock l(m_); std::shared_ptr<Kept> k = lists_[id];
@@ -92,7 +101,7 @@ Answer Api::get(const Ask &q) {
         if (n.any) { j["song"] = of(n.song); j["liked"] = service_.saved(n.song.id); } return { 200, dump(j) };
     }
     if (q.path == "/api/queue") { const size_t from = size_t(std::max(0., q.num("from", 0))); const Player::Now n = player_.now(); return { 200, dump({ { "total", n.total }, { "from", from }, { "number", n.number }, { "songs", of(player_.queue(from, size_t(std::clamp(q.num("n", 200), 1., 500.)))) } }) }; }
-    if (q.path == "/api/home") return { 200, dump({ { "in", service_.signedIn() }, { "shelves", of(home(q.num("fresh", 0) != 0)) } }) };
+    if (q.path == "/api/home") { const std::vector<Shelf> h = home(q.num("fresh", 0) != 0); std::unique_lock l(m_); const bool whole = homeWhole_; l.unlock(); return { 200, dump({ { "in", service_.signedIn() }, { "whole", whole }, { "shelves", of(h) } }) }; }
     if (q.path == "/api/search") { const std::string w = q.arg("q").substr(0, 200); return { 200, dump({ { "shelves", w.empty() ? J::array() : of(service_.search(w, q.arg("kind"))) } }) }; }
     if (q.path == "/api/artist") return { 200, dump({ { "shelves", of(service_.page(q.arg("id"))) } }) };
     if (q.path == "/api/list") {

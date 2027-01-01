@@ -87,5 +87,12 @@
 "gameGone": "Ta bort appen",
 "gameSwap": "Första gången den öppnas försvinner ikonen under Media.",
 "gameBack": "Ikonen under Media kommer tillbaka och den här appen stängs.",
-"again": "PS5:ans menyer har startats om. Skicka ytune5.elf igen för att få tillbaka ljudet."
+"again": "PS5:ans menyer har startats om. Skicka ytune5.elf igen för att få tillbaka ljudet.",
+"ytRobot": "YouTube tror att ditt nätverk är en robot och skickar inget just nu. Stäng av VPN, starta om routern eller försök igen om en stund.",
+"hdrText": "Ljusare och rikare färger på en HDR-tv.",
+"hdrAuto": "Automatiskt",
+"hdrOff": "Av",
+"hdrLight": "Ljusstyrka i HDR",
+"hdrNo": "Tv:n får inte HDR just nu. Kontrollera HDR i PS5:ans inställningar.",
+"hdrClosed": "Appen lades till på PS5 utan HDR. Ta bort den här, öppna yTUNE5 under Media och lägg till den igen i Inställningar."
 }

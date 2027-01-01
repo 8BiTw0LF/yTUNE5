@@ -3,6 +3,7 @@
 // host streams to 127.0.0.1:pcm_port, after setting up the ownership the host asks for.
 // Built as a PIC shared object with entry elf_main; only libc/libkernel imports.
 #include "protocol.hpp"
+#include "silence.hpp"
 #include <cstdarg>
 #include <cstdlib>
 #include <cstring>
@@ -190,6 +191,7 @@ static void stop_all() {
     status.playing = 0;
 }
 
+static Silence silence;
 static std::uint64_t commanded = 0; // when the host last asked for something: what the source does right after is no press
 static void close_port() {
     if (port >= 0) note("AUDIO close rc=%08x", api.close(port));
@@ -211,6 +213,7 @@ static bool open_port() {
 }
 static void start(int action, int ownership) {
     commanded = now_ms();
+    silence.begin();
     if (action == Hold) {
         drop_client();
         close_port();
@@ -288,7 +291,12 @@ static void look_after_source(std::uint64_t now) {
     }
     bool paused = false, playing = false;
     if (!api.is_paused || !api.is_playing || api.is_paused(source, &paused) || api.is_playing(source, &playing)) return;
-    if (status.action == Pcm && paused && !playing) {
+    const int means = status.action == Pcm ? silence.look(playing, paused) : int(Silence::Nothing);
+    if (means == Silence::Again) { // nobody pressed anything: the source gave up. Once or twice more, and then the music goes on without it
+        note("MEDIAFW stopped by itself, play rc=%08x", api.play(source));
+        ++status.src_again;
+        commanded = now;
+    } else if (means == Silence::Pressed) {
         note("CONSOLE paused");
         drop_client();
         close_port();

@@ -87,5 +87,12 @@
 "gameGone": "App entfernen",
 "gameSwap": "Beim ersten Öffnen verschwindet die Kachel unter „Medien“.",
 "gameBack": "Die Kachel unter „Medien“ kommt zurück, und diese App wird geschlossen.",
-"again": "Die Menüs der PS5 wurden neu gestartet. Sende ytune5.elf erneut, damit der Ton zurückkommt."
+"again": "Die Menüs der PS5 wurden neu gestartet. Sende ytune5.elf erneut, damit der Ton zurückkommt.",
+"ytRobot": "YouTube hält dein Netzwerk für einen Roboter und sendet gerade nichts. Schalte ein VPN aus, starte deinen Router neu oder versuche es später noch einmal.",
+"hdrText": "Hellere, kräftigere Farben auf einem HDR-Fernseher.",
+"hdrAuto": "Automatisch",
+"hdrOff": "Aus",
+"hdrLight": "Helligkeit in HDR",
+"hdrNo": "Der Fernseher bekommt gerade kein HDR. Prüfe HDR in den Einstellungen der PS5.",
+"hdrClosed": "Diese App wurde der PS5 ohne HDR hinzugefügt. Entferne sie hier, öffne yTUNE5 unter Medien und füge sie in den Einstellungen wieder hinzu."
 }
