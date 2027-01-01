@@ -31,6 +31,7 @@
 struct remote {
     pid_t pid;
     lwpid_t tid;   /* the thread that does our system calls */
+    lwpid_t other; /* another one, seen while ours did not move */
     int sig;       /* signal of the current stop that still has to be passed on */
     int nudged;    /* SIGSTOPs sent by us and not seen yet */
     int passed;    /* signals passed on, for the log */
@@ -98,9 +99,9 @@ static int remote_nudge(struct remote *r) {
 }
 
 /* Runs the process until our thread has finished one instruction of its own code. */
-static int remote_step(struct remote *r) {
+static int remote_step(struct remote *r, int ms) {
     if (pt(PT_SETSTEP, r->tid, 0, 0)) return remote_fail(r, "set step");
-    int64_t end = remote_ms() + 2000;
+    int64_t end = remote_ms() + ms;
     while (remote_ms() < end) {
         lwpid_t who = 0;
         int sig = 0;
@@ -112,8 +113,10 @@ static int remote_step(struct remote *r) {
             if (w > 0) return remote_fail(r, "does not stop");
         }
         if (who == r->tid && sig == SIGTRAP) return 0;
+        if (who != r->tid) r->other = who;
         if (sig != SIGSTOP && sig != SIGTRAP) r->sig = sig;
     }
+    errno = ETIMEDOUT;
     return remote_fail(r, "step takes too long");
 }
 
@@ -135,6 +138,19 @@ static int remote_attach(struct remote *r, pid_t pid) {
     return remote_fail(r, "too many signals");
 }
 
+/* Ends the process, whatever state we hold it in, so that its own parent hears of it and starts it anew. While we hold it, its end is only told to us:
+ * so it is given back first, with the deadly signal. */
+static void remote_end(pid_t pid) {
+    for (int64_t start = remote_ms(), asked = 0; remote_ms() - start < 4000; usleep(10000)) {
+        if (!pt(PT_DETACH, pid, (void *)1, SIGKILL)) break;      /* works once it is stopped */
+        int st = 0;
+        pid_t w = waitpid(pid, &st, WNOHANG);
+        if ((w == pid && !WIFSTOPPED(st)) || (w == -1 && errno != EINTR)) break; /* ended, or not ours */
+        if (w != pid && remote_ms() - asked > 500) { kill(pid, SIGSTOP); asked = remote_ms(); }
+    }
+    kill(pid, SIGKILL);
+}
+
 static int remote_detach(struct remote *r) {
     /* A stop request of ours that is still on its way would freeze the process after we let go. */
     for (int i = 0; i < 64 && r->nudged; i++) {
@@ -152,20 +168,35 @@ static int remote_detach(struct remote *r) {
     return rc;
 }
 
+/* Brings our thread to its own code, and reads its registers. A thread that sleeps in a call the kernel starts over never gets there. It must not
+ * keep the single step then: it would be stopped by it after we have let go, with nobody to catch that, and SceShellUI would end. */
+static int remote_begin(struct remote *r, struct reg *bak, int any) {
+    for (;;) {
+        if (!remote_step(r, 700)) break;
+        const char *why = r->why;
+        int err = r->err, stopped = !pt(PT_CLEARSTEP, r->tid, 0, 0);
+        r->why = why;
+        r->err = err;
+        if (!any || !stopped || err != ETIMEDOUT || !r->other) return -1;
+        r->tid = r->other; /* another one, once */
+        any = 0;
+    }
+    return pt(PT_GETREGS, r->tid, bak, 0) ? remote_fail(r, "read registers") : 0;
+}
+
 /* One system call made by the stopped process. `gadget` is a syscall instruction followed by ret. */
 static int remote_syscall(struct remote *r, uintptr_t gadget, int nr, const uint64_t a[6], uint64_t *ret) {
     struct reg bak, g;
-    if (remote_step(r)) return -1;
-    if (pt(PT_GETREGS, r->tid, &bak, 0)) return remote_fail(r, "read registers");
+    if (remote_begin(r, &bak, 1)) return -1;
     g = bak;
     g.r_rax = nr;
     g.r_rdi = (int64_t)a[0]; g.r_rsi = (int64_t)a[1]; g.r_rdx = (int64_t)a[2];
     g.r_r10 = (int64_t)a[3]; g.r_r8 = (int64_t)a[4]; g.r_r9 = (int64_t)a[5];
     g.r_rip = (int64_t)gadget;
-    if (pt(PT_SETREGS, r->tid, &g, 0)) return remote_fail(r, "set registers");
     int rc = -1;
-    for (int i = 0; i < 1000; i++) {
-        if (remote_step(r)) break;
+    if (pt(PT_SETREGS, r->tid, &g, 0)) remote_fail(r, "set registers");
+    else for (int i = 0; i < 1000; i++) {
+        if (remote_step(r, 2000)) break;
         if (pt(PT_GETREGS, r->tid, &g, 0)) { remote_fail(r, "read registers"); break; }
         /* The ret has taken its address from the stack: the call is over. */
         if ((uint64_t)g.r_rsp > (uint64_t)bak.r_rsp) { *ret = (uint64_t)g.r_rax; rc = 0; break; }

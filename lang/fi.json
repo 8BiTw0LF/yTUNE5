@@ -86,5 +86,6 @@
 "gameAdd": "Lisää sovellus",
 "gameGone": "Poista sovellus",
 "gameSwap": "Kun se avataan ensimmäisen kerran, Media-osion kuvake poistuu.",
-"gameBack": "Media-osion kuvake palaa, ja tämä sovellus sulkeutuu."
+"gameBack": "Media-osion kuvake palaa, ja tämä sovellus sulkeutuu.",
+"again": "PS5:n valikot käynnistyivät uudelleen. Lähetä ytune5.elf uudelleen, niin ääni palaa."
 }

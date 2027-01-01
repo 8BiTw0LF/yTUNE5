@@ -25,6 +25,7 @@ private:
     Request request;
     std::uint64_t seq = 0;
     int pid = -1;
+    bool once = false; // the worker was put into a SceShellUI already
     bool serving = false, beating = false; // the threads run
     std::atomic<bool> quitting{false};
     void find_places();

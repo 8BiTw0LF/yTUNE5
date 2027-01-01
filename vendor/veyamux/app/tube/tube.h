@@ -91,6 +91,7 @@ protected:                                             // (private in VeyAmux: M
     struct Voice { const char *tag, *name, *version, *number, *agent, *model, *system, *browser, *browserVersion; };
     void work(int which); void push(int which, std::function<void()> job); void load(); void save();
     void show(Level l, bool deeper); void list(Level l, int number); void done(TubePage p, int number, const Text *message);
+    std::string visitor(int voice, const std::string &video, net::Line &line);          // a new one, as somebody who opens the video's page gets it
     std::string ask(int voice, const std::string &endpoint, const std::string &fields, int &status, bool mine, int seconds = 20, const std::string &visitor = "", net::Line *line = nullptr);
     std::string token();                               // a fresh access key ("": not signed in)
     void clean(TubePage &p); void code(int number); bool television(); std::string agent(); void about(net::Line &line, bool mine);

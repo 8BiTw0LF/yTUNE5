@@ -20,6 +20,7 @@
   function install(g) {
 
   var HERE = 'http://127.0.0.1:8960', NAME = 'yTUNE5', LOGO = HERE + '/icon.png'; /* kPort in src/api.h */
+  var P = 'apple';                                   /* whose place it takes: Sony's name for the service, and what our addresses begin with */
   var FAKE_PSN = 'ytune5-no-psn';
   var realFetch = g.fetch;
   var psnError = null;
@@ -50,8 +51,8 @@
   }
 
   function uriType(uri) {
-    if (/^spotify:(user:[^:]+:)?collection(:|$)/.test(uri)) return /your-episodes/.test(uri) ? 'episodes' : 'liked';
-    var m = /^spotify:(?:user:[^:]+:)?(playlist|album|artist|show|track|episode):/.exec(uri || '');
+    if (/^apple:(user:[^:]+:)?collection(:|$)/.test(uri)) return /your-episodes/.test(uri) ? 'episodes' : 'liked';
+    var m = /^apple:(?:user:[^:]+:)?(playlist|album|artist|show|track|episode):/.exec(uri || '');
     return m ? m[1] : null;
   }
 
@@ -66,7 +67,7 @@
       metadata: {
         artists: item.artists,
         partnerOffers: [{
-          partnerName: 'spotify', contextUri: contextUri || item.uri, explicit: !!item.explicit, inLibrary: false,
+          partnerName: P, contextUri: contextUri || item.uri, explicit: !!item.explicit, inLibrary: false,
           isPlayable: item.playable !== false, partnerDeepLink: item.uri
         }]
       }
@@ -80,8 +81,8 @@
   }
 
   function homeCard(shelves) {
-    return { partnerName: 'spotify', strands: shelves.map(function (s) {
-      return { id: s.id, name: s.name, partnerName: 'spotify', cards: s.items.map(function (i) { return card(i); }) };
+    return { partnerName: P, strands: shelves.map(function (s) {
+      return { id: s.id, name: s.name, partnerName: P, cards: s.items.map(function (i) { return card(i); }) };
     }) };
   }
 
@@ -89,10 +90,10 @@
 
   var QUEUE = 'ytune5queue', MARK = '#vm:', shelves = null, lists = {}, songs = {}, songCount = 0;
   function lastPart(uri) { return uri.split('#')[0].split(':').pop(); }
-  function songItem(x) { return { uri: 'spotify:track:' + x.id, name: x.title || x.id, type: 'track', artists: x.artist ? [x.artist] : [], image: x.picture, playable: true, duration: seconds(x.length) }; }
+  function songItem(x) { return { uri: P + ':track:' + x.id, name: x.title || x.id, type: 'track', artists: x.artist ? [x.artist] : [], image: x.picture, playable: true, duration: seconds(x.length) }; }
   function seconds(t) { return String(t || '').split(':').reduce(function (n, x) { return n * 60 + (+x || 0); }, 0); }
   function listItem(kind, id, name, image, by, total) {
-    var out = { uri: 'spotify:' + (kind === 'album' ? 'album' : 'playlist') + ':' + id, name: name, type: kind === 'album' ? 'album' : 'playlist', artists: by ? [by] : [], image: image || LOGO, playable: true };
+    var out = { uri: P + ':' + (kind === 'album' ? 'album' : 'playlist') + ':' + id, name: name, type: kind === 'album' ? 'album' : 'playlist', artists: by ? [by] : [], image: image || LOGO, playable: true };
     if (total != null) out.total = total;
     return out;
   }
@@ -114,7 +115,7 @@
       (r[0].shelves || []).forEach(function (s) {
         var items = s.tiles.filter(function (t) { return t.kind !== 'artist'; }).map(function (t) {
           if (t.kind === 'song') { var one = songItem({ id: t.id, title: t.title, artist: t.detail.split(' \u2022 ')[0], picture: t.picture, length: t.length }); remember(one); return one; }
-          return listItem(t.kind, t.id, t.title, t.picture, t.detail, lists[(t.kind === 'album' ? 'spotify:album:' : 'spotify:playlist:') + t.id] ? lists[(t.kind === 'album' ? 'spotify:album:' : 'spotify:playlist:') + t.id].total : 1); /* The card does not open a list of no songs, and how many there are is only known later. */
+          return listItem(t.kind, t.id, t.title, t.picture, t.detail, lists[(t.kind === 'album' ? P + ':album:' : P + ':playlist:') + t.id] ? lists[(t.kind === 'album' ? P + ':album:' : P + ':playlist:') + t.id].total : 1); /* The card does not open a list of no songs, and how many there are is only known later. */
         });
         if (items.length) out.push({ id: s.id, name: s.title, items: items.slice(0, 60) });
       });
@@ -134,12 +135,12 @@
     uri = uri.split('#')[0];
     if (uriType(uri) === 'track') {
       var known = songs[uri] || findItem(uri);
-      return (known ? Promise.resolve(known) : ask('/api/now').then(function (n) { return n.song && 'spotify:track:' + n.song.id === uri ? songItem(n.song) : null; }).catch(function () { return null; })).then(function (song) {
+      return (known ? Promise.resolve(known) : ask('/api/now').then(function (n) { return n.song && P + ':track:' + n.song.id === uri ? songItem(n.song) : null; }).catch(function () { return null; })).then(function (song) {
         /* A card without name and artists makes Sony's code keep the ones the player told; empty ones would blank them. */
         song = song || { uri: uri, type: 'track' };
-        var one = Object.assign(card(song), { partnerName: 'spotify' });
+        var one = Object.assign(card(song), { partnerName: P });
         if (!(song.artists || []).length) delete one.metadata.artists;
-        if (opened) { one.total = one.songCount = 1; one.strands = [{ id: 'tracks', name: song.name, partnerName: 'spotify', total: 1, cards: offset ? [] : [card(song, uri)] }]; }
+        if (opened) { one.total = one.songCount = 1; one.strands = [{ id: 'tracks', name: song.name, partnerName: P, total: 1, cards: offset ? [] : [card(song, uri)] }]; }
         return one;
       });
     }
@@ -152,49 +153,51 @@
       var old = findItem(uri), item = listItem(uriType(uri) === 'album' ? 'album' : 'list', lastPart(uri), (old && old.name) || t.title || '', (old && old.image !== LOGO && old.image) || t.picture || (t.items[0] && t.items[0].image), old && old.artists[0], t.total);
       lists[uri] = item;
       var out = card(item);
-      out.strands = [{ id: 'tracks', name: item.name, partnerName: 'spotify', total: t.total, cards: t.items.map(function (i, n) { return card(i, uri + MARK + (offset + n)); }) }];
+      out.strands = [{ id: 'tracks', name: item.name, partnerName: P, total: t.total, cards: t.items.map(function (i, n) { return card(i, uri + MARK + (offset + n)); }) }];
       if (shuffles(uri, t.total) && !offset) {
         var first = card({ uri: uri + MARK + 'shuffle', name: S.shuffleText || 'Shuffle play', type: 'track', artists: [item.name], image: item.image, playable: true }, uri + MARK + 'shuffle');
         first.id = 'ytune5-shuffle';
         out.strands[0].cards.unshift(first);
       }
-      out.partnerName = 'spotify';
+      out.partnerName = P;
       return out;
     });
   }
 
   /* null for a request that is not about the music, otherwise a promise of {status, body}. */
-  function answer(url, method) {
+  function answer(url, method, under) {
     var m = /^https:\/\/[^\/?#]+\.playstation\.net(\/api\/[^?#]*)/.exec(url);
     if (!m) return null;
-    var p = m[1], q = query(url), n = /\/connectAccount\/v\d+\/users\/[^\/]+\/partners\/spotify\/(link|token)$/.exec(p);
+    var p = m[1], q = query(url), n = /\/connectAccount\/v\d+\/users\/[^\/]+\/partners\/apple\/(link|token)$/.exec(p);
     function ok(b) { return { status: 200, body: b }; }
     if (n) {
       if (method !== 'GET') return Promise.resolve({ status: 403, body: NOT_LINKED });
-      return Promise.resolve(ok(n[1] === 'token' ? { accessToken: 'ytune5' } : { accountId: 'me', partnerAccountId: 'ytune5', partnerId: 'spotify' }));
+      return Promise.resolve(ok(n[1] === 'token' ? { accessToken: 'ytune5' } : { accountId: 'me', partnerAccountId: 'ytune5', partnerId: P }));
     }
     /* The card treats the user as signed out when it cannot get this list. */
-    if (/\/connectAccount\/v\d+\/countryConfig\/[A-Za-z]{2}$/.test(p) && method === 'GET') return Promise.resolve(ok({ partners: ['spotify', 'twitch', 'youtube'] }));
+    if (/\/connectAccount\/v\d+\/countryConfig\/[A-Za-z]{2}$/.test(p) && method === 'GET') return Promise.resolve(ok({ partners: ['spotify', 'apple', 'twitch', 'youtube'] }));
     if (p.indexOf('/api/music/v2/mc/') !== 0) return null;
     /* Asked once for "apple,spotify". Without it every press in the card opens Sony's account linking. */
-    if (/\/mc\/me\/partner\/profile$/.test(p) && method === 'GET') return Promise.resolve(ok({ apple: { partner: 'apple', linked: false }, spotify: { partner: 'spotify', linked: true, explicitSettings: false } }));
+    if (/\/mc\/me\/partner\/profile$/.test(p) && method === 'GET') return spotifys(url, under).then(function (s) { return ok({ apple: { partner: 'apple', linked: true, explicitSettings: true, explicitContentPolicy: 'allowed', musicVideosDisabled: false }, spotify: s }); });
     var partner = q.partner || q.partnerName || q.partnerId;
-    if (partner && partner !== 'spotify') return null;
-    if (/\/mc\/homeCard$/.test(p)) return partner === 'spotify' ? loadShelves().then(function (s) { return ok(homeCard(s)); }) : null;
+    if (partner && partner !== P) return null;
+    if (/\/mc\/homeCard$/.test(p)) return partner === P ? loadShelves().then(function (s) { return ok(homeCard(s)); }) : null;
     if (/\/mc\/strands\//.test(p)) {
-      if (partner !== 'spotify') return null;
+      if (partner !== P) return null;
       var id = decodeURIComponent(p.split('/').pop());
       return (shelves ? Promise.resolve(shelves) : loadShelves()).then(function (all) {
         var s = all.filter(function (x) { return x.id === id; })[0], from = +q.offset || 0;
         if (!s) return { status: 404, body: {} };
-        return ok({ id: s.id, name: s.name, partnerName: 'spotify', total: s.items.length, cards: s.items.slice(from, from + (+q.limit || 25)).map(function (i) { return card(i); }) });
+        return ok({ id: s.id, name: s.name, partnerName: P, total: s.items.length, cards: s.items.slice(from, from + (+q.limit || 25)).map(function (i) { return card(i); }) });
       });
     }
     if (/\/mc\/cards\//.test(p)) {
-      if (!uriType(q.uri)) return partner === 'spotify' ? Promise.resolve({ status: 404, body: {} }) : null;
+      /* For Apple Music the card often names only the id, or puts the whole address in its place. */
+      if (!uriType(q.uri) && partner === P) { var at = decodeURIComponent(p.split('/').pop()); q.uri = uriType(at) ? at : P + (/^MPRE/.test(at) ? ':album:' : /^[\w-]{11}$/.test(at) && at !== QUEUE ? ':track:' : ':playlist:') + at; }
+      if (!uriType(q.uri)) return partner === P ? Promise.resolve({ status: 404, body: {} }) : null;
       return detail(q.uri, +q.offset || 0, +q.limit || 25, !!q.limit).then(ok);
     }
-    if (partner !== 'spotify') return null;
+    if (partner !== P) return null;
     if (/\/mc\/library$/.test(p)) {
       var ids = (q.ids || '').split(',').filter(Boolean), none = {};
       ids.forEach(function (i) { none[i] = false; });
@@ -205,18 +208,27 @@
     return Promise.resolve({ status: 404, body: {} });
   }
 
-  g.fetch = function (input, init) {
+  function before(under) { return function (input, init) {
     var url = typeof input === 'string' ? input : input && (input.url || input.href) || String(input);
     var method = String(init && init.method || input && input.method || 'GET').toUpperCase(), a = null;
-    try { a = answer(url, method); } catch (e) { log('answer:', e.message); a = Promise.resolve({ status: 502, body: {} }); }
+    try { a = answer(url, method, under); } catch (e) { log('answer:', e.message); a = Promise.resolve({ status: 502, body: {} }); }
     if (a) {
       var what = method + ' ' + url.split('?')[0].replace(/^https:\/\/[^\/]+/, '');
       return a.then(function (r) { log(what, r.status); return reply(r.status, r.body, url); },
         function (e) { log(what, 'failed:', e && e.message); return reply(502, { error: { message: NAME + ' does not answer' } }, url); });
     }
     if (carriesFake(init && init.headers) || carriesFake(input && input.headers)) return Promise.reject(psnError || new Error('not signed in'));
-    return realFetch.apply(this === undefined ? g : this, arguments);
-  };
+    return under.apply(this === undefined ? g : this, arguments);
+  }; }
+  /* Spotify's own card (ps5-spotify-card) may run beside this one. It says that Apple is not linked, so this one stands in front of it, and
+     asks it about Spotify. */
+  var front = g.fetch = before(realFetch);
+  function spotifys(url, under) {
+    var no = { partner: 'spotify', linked: false }; if (!g.__spcard) return Promise.resolve(no);
+    return within(Promise.resolve(under.call(g, url, { method: 'GET' })).then(function (r) { return r.json(); }), 4000, 'the Spotify card').then(function (b) { return b && b.spotify || no; }, function () { return no; });
+  }
+  (function inFront() { if (g.fetch !== front) { front = g.fetch = before(g.fetch); log('in front again'); } setTimeout(inFront, 1000); })();
+
 
   /* ---- Requests answered here instead of by Sony ---- */
 
@@ -347,7 +359,7 @@
      The console may know our silent source, and then it has a number for it (`src`). Where it does not, the card gets a number of our own
      (OWN), and nothing that carries it is ever handed to the console. Either way what the card hears about the music comes from here. */
 
-  var TITLE = 'PPSA05688', SERVICE = 1, OWN = 910001, second = 1000;
+  var TITLE = 'PPSA03622', SERVICE = 3, OWN = 910001, second = 1000;
   function emitter() {
     var c = g.base_dll && g.base_dll.c;
     if (c) for (var k in c) { var x = c[k] && c[k].exports; try { if (x && x.NativeModules && x.DeviceEventEmitter) return x.DeviceEventEmitter; } catch (e) {} }
@@ -383,16 +395,18 @@
     });
 
     function active() { return !!(now && now.active && now.song); }
+    var played = false; function again() { var p = active() && !now.paused; if (p && !played) other = false; played = p; }
     function position() { return now ? Math.max(0, Math.round(Math.min(now.at + (now.paused || now.looking ? 0 : Date.now() - at), now.length || 1e9))) : 0; }
     function abilities() { return { nextCapability: 2, previousCapability: 2, shuffleCapability: 2, seekCapability: 2, durationCapability: 2, loopModeCapability: 2, isLiveStreamingCapability: 0 }; }
     /* In a list as it is, the card shows that list and what comes next in it. Mixed, or with songs of other lists in between, it shows the queue. */
-    function context() { return now.list && !now.shuffle ? 'spotify:' + (/^MPRE/.test(now.list) ? 'album' : 'playlist') + ':' + now.list : 'spotify:playlist:' + QUEUE; }
+    function context() { return now.list && !now.shuffle ? P + ':' + (/^MPRE/.test(now.list) ? 'album' : 'playlist') + ':' + now.list : P + ':playlist:' + QUEUE; }
     function whole() {
       var s = now.song;
-      return { result: 0, srcId: src || OWN, serviceType: SERVICE, playbackSource: 1, contextUri: context(), srcUri: 'spotify:track:' + s.id, mediaId: s.id, mediaName: s.title, artistName: s.artist, albumName: '',
+      return { result: 0, srcId: src || OWN, serviceType: SERVICE, playbackSource: 1, contextUri: context(), srcUri: P + ':track:' + s.id, mediaId: s.id, mediaName: s.title, artistName: s.artist, albumName: '',
         coverArtUri: s.picture, durationMs: now.length || 0, progressMs: position(), isPlaying: now.paused ? 0 : 1, shuffleMode: now.shuffle ? 1 : 0, repeatMode: now.repeat, volumeLevel: now.volume / 4, total: now.total, offset: now.index, capabilities: abilities() };
     }
     var IDS = { LOADED_METADATA: 5, LOADED_DATA: 6, DURATION_CHANGE: 14, TIME_UPDATE: 15, PLAY: 16, PAUSE: 17, MEDIA_ID_CHANGE: 23, SHUFFLE_CHANGE: 24 };
+    var other = false; /* another player was started last: what is asked without a name is about that one */
     var ours = false; /* an event of ours is on its way: it is not changed again */
     /* From Sony's card code (found by YTune): the full player copies everything in a TIME_UPDATE into what it shows; the small card copies
        MEDIA_ID_CHANGE, and empties itself if that one has no srcUri. So all of them carry the whole song. */
@@ -421,7 +435,7 @@
       if (!n.paused) tell('TIME_UPDATE');
     }
     function tell2(name, last) { var keep = now; now = Object.assign({}, last, { paused: true, active: true }); tell(name); now = keep; }
-    function refresh() { return ask('/api/now').then(take, function (e) { if (told !== e.message) log('now:', told = e.message); }); }
+    function refresh() { return ask('/api/now').then(function (n) { var r = take(n); again(); return r; }, function (e) { if (told !== e.message) log('now:', told = e.message); }); }
     /* The console gives the source a new number now and then. */
     function number() {
       return Promise.resolve().then(function () { return real.GetCurrentPlayInfo.call(media, { serviceType: SERVICE }); }).then(function (i) { src = i && i.srcId > 0 && (i.serviceType === undefined || i.serviceType === SERVICE) ? i.srcId : 0; }, function () { src = 0; });
@@ -433,7 +447,7 @@
 
     /* ---- what the card asks the console ---- */
     function wrap(name, make) { if (typeof real[name] !== 'function') return; try { media[name] = make; } catch (e) { log('wrap', name, e.message); } }
-    function aboutUs(a) { return !a || typeof a !== 'object' || a.serviceType === undefined || a.serviceType === SERVICE || a.srcId === OWN; }
+    function aboutUs(a) { return !!a && typeof a === 'object' && (a.serviceType === SERVICE || a.srcId === OWN) || !other && (!a || typeof a !== 'object' || a.serviceType === undefined); }
     wrap('GetCurrentPlayInfo', function (a) {
       note('GetCurrentPlayInfo', arguments);
       var args = arguments;
@@ -454,7 +468,7 @@
     wrap('GetCurrentServiceType', function () {
       var args = arguments;
       return Promise.resolve().then(function () { return real.GetCurrentServiceType.apply(media, args); }).catch(function () { return { result: 0 }; }).then(function (r) {
-        if (!active()) return r;
+        if (!active() || other) return r;
         return r && typeof r === 'object' ? Object.assign({}, r, { serviceType: SERVICE }) : SERVICE;
       });
     });
@@ -468,6 +482,7 @@
           var d = ev && ev.data;
           if (!ours && d && typeof d === 'object' && /SCE_MEDIAFW_EVENT_/.test(ev.eventName || '')) {
             if (ev.eventName === 'SCE_MEDIAFW_EVENT_ERROR' && d.serviceType === 10) { log('an error of the silent source is kept from the card', d.errorState); return; }
+            if (d.serviceType && d.serviceType !== SERVICE && d.serviceType !== 10 && /_(PLAY|PLAYING)$/.test(ev.eventName) && !other) { other = true; log('another player starts, type', d.serviceType); if (active() && !now.paused) press('pause'); }
             if (active() && d.serviceType === SERVICE) {
               if (/_(ERROR|ENDED|EMPTIED|PAUSE|PLAY|PLAYING)$/.test(ev.eventName)) { note(ev.eventName, []); refresh(); return; } /* Whether it plays is yTUNE5's to say. */
               if (d.srcId > 0) src = d.srcId;
@@ -516,6 +531,7 @@
     /* ---- a song or a list is chosen ---- */
     var busy = null, busyKey = '';
     function start(a) {
+      other = false;
       var uri = a.uri, mark = uri.indexOf(MARK), where = mark < 0 ? '' : uri.slice(mark + MARK.length), clean = mark < 0 ? uri : uri.slice(0, mark), id = lastPart(clean), song = a.offsetUri && a.offsetUri.indexOf(MARK) < 0 ? lastPart(a.offsetUri) : '';
       if (String(a.offsetUri || '').indexOf(MARK + 'shuffle') >= 0) where = 'shuffle';
       var place = /^\d+$/.test(where) ? +where : +a.offset || 0, p;
@@ -529,7 +545,7 @@
     function known(times) { return number().then(function () { return src || times < 2 ? null : pause(400).then(function () { return known(times - 1); }); }); }
     media.PlayMediaUri = function (a) {
       log('play', show(a).slice(0, 300));
-      if (!a || !/^spotify:/.test(a.uri || '')) return real.PlayMediaUri.apply(media, arguments);
+      if (!a || !/^apple:/.test(a.uri || '')) return real.PlayMediaUri.apply(media, arguments);
       var key = a.uri + ' ' + a.offset + ' ' + a.offsetUri;
       if (busy && busyKey === key) return busy;
       busyKey = key;
@@ -538,9 +554,10 @@
       return mine;
     };
 
-    /* A message to Spotify's player about a song that is not its own can block the menus for good. There is none here to answer. */
-    var cm = nativeModules() && nativeModules().VshNMCustomMusicModule;
-    if (cm) ['SendMessageSync', 'SendMessageAsync'].forEach(function (name) { if (typeof cm[name] === 'function') try { cm[name] = function () { note(name, arguments); return Promise.resolve(''); }; } catch (e) {} });
+    /* Apple Music plays in a web page of its own, which is not there. What the card says to that ends here. */
+    var nms = nativeModules() || {};
+    ['VshNMWebMusicCoreModule', 'VshNMWebMusicCoreMessageModule'].forEach(function (n) { var w = nms[n]; if (!w) return;
+      Object.keys(w).forEach(function (name) { if (typeof w[name] !== 'function' || /listener|constants|callback/i.test(name)) return; try { w[name] = function () { note(n + '.' + name, arguments); return Promise.resolve({ result: 0 }); }; } catch (e) {} }); });
     return true;
   }
 
@@ -558,17 +575,41 @@
     log('the small player stays without PSN');
   }
 
+  /* Sony's player for Apple Music hands a song to Apple's own page, which is not there, and gives up. Here it goes the way of the other
+     services, to PlayMediaUri. What was pressed is kept whole: the card would only pass on its id. */
+  function playsHere(x) {
+    var build = x.buildAppleContextUri, C = x.ApplePlayer, proto = C && C.prototype;
+    if (typeof build === 'function' && !build.__ytune5) {
+      var w = function (context, offset, item) {
+        var here = [item && item.context, context, item && item.uri].filter(function (u) { return typeof u === 'string' && uriType(u); })[0];
+        return here || build.apply(this, arguments);
+      };
+      w.__ytune5 = true; x.buildAppleContextUri = w; if (x.buildAppleContextUri === w) log('what is pressed is kept whole');
+    }
+    if (proto && typeof proto.play === 'function' && !proto.play.__ytune5) {
+      var real = proto.play, play = function (uri, title, offset) {
+        var me = this, media = (nativeModules() || {}).VshNMMediaModule, clean = String(uri || ''), m = /^\{"id":"([^"]+)"/.exec(clean);
+        if (m) clean = P + ':track:' + m[1];
+        if (!uriType(clean) || !media) return real.apply(this, arguments);
+        return media.PlayMediaUri({ serviceType: SERVICE, uri: clean, offset: +offset || 0, offsetUri: '', playbackSource: 1, titleId: title || TITLE }).then(function (r) {
+          try { if (r && r.srcId) me.srcId = r.srcId; me.uri = r && r.uri || clean; } catch (e) {} return r;
+        });
+      };
+      play.__ytune5 = true; proto.play = play; log('its player plays here');
+    }
+  }
+
   (function brand() {
-    var ID = '3rd_party_spotify';
+    var ID = '3rd_party_applemusic';
     var KEEP = ['serviceName', 'telemetryName', 'testID', 'key', 'id', 'uri', 'url', 'partner'];
     var ICON_ONLY = ['iconId', 'style', 'size', 'color', 'testID', 'allowFontScaling', 'accessible'];
-    var MSGID = /^msgid_(now_playing_)?spotify$/;
+    var MSGID = /^msgid_(now_playing_)?apple_music$/;
     var drawn = '';
     var done = typeof WeakSet === 'function' ? new WeakSet() : null, rounds = 0, RN = null;
     function word(v) {
       if (typeof v !== 'string') return v;
       if (MSGID.test(v)) return NAME;
-      return v.indexOf('Spotify') >= 0 ? v.split('Spotify').join(NAME) : v;
+      return v.indexOf('Apple Music') >= 0 ? v.split('Apple Music').join(NAME) : v;
     }
     /* One rule for everything the card draws, however deep it sits in the data: every "Spotify" becomes
        the name and every Spotify icon the logo. The icon id itself is left alone until it is drawn. */
@@ -656,6 +697,7 @@
       if (!x || (typeof x !== 'object' && typeof x !== 'function')) return;
       if (!RN && x.StyleSheet && x.NativeModules && x.Image) RN = x;
       if (x.default) keepMiniPlayer(x.default);
+      try { playsHere(x); } catch (e) { log('player:', e.message); }
       if (x.IconPS && icons.indexOf(x.IconPS) < 0) icons.push(x.IconPS);
       ['jsx', 'jsxs', 'createElement'].forEach(function (f) { wrap(x, f, element); });
       [x, x.default].forEach(function (o) {
@@ -667,7 +709,7 @@
       [x, x.default].forEach(function (o) {
         wrap(o, 'getServiceTitleId', function (real) {
           return function (type) {
-            if (type === 1) { log('title id answered for', TITLE); return Promise.resolve(TITLE); }
+            if (type === SERVICE) { log('title id answered for', TITLE); return Promise.resolve(TITLE); }
             return real.apply(this, arguments);
           };
         });
@@ -703,7 +745,7 @@
     var define = Object.defineProperty, said = false;
     var props = { name: NAME, installed: true, compatible: true, explicitDisabled: false, installedTitleId: TITLE };
     var totals = { hasInstalledStreamingServices: true, hasCompatibleStreamingServices: true };
-    function spotify(s) { try { return !!(s && s._serviceData) && s.serviceName === 'spotify'; } catch (e) { return false; } }
+    function spotify(s) { try { return !!(s && s._serviceData) && s.serviceName === P; } catch (e) { return false; } }
     function answer(key, d) {
       if (!d) return d;
       var real;
@@ -713,7 +755,7 @@
         return Object.assign({}, d, { set: store && function (v) { store.call(this, spotify(this) ? props[key] : v); }, get: function () {
           if (!spotify(this)) return real.call(this);
           try { if (this._serviceData.name !== props.name) this._serviceData.name = props.name; } catch (e) {}
-          if (!said) { said = true; log('spotify service reported as installed'); }
+          if (!said) { said = true; log('its service reported as installed'); }
           return props[key];
         } });
       }

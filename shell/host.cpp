@@ -2,7 +2,7 @@
 #include "host.hpp"
 #include "../vendor/veyamux/app/retro.h"
 #define logf ::vey::logLine
-#include "stable_shellui_injector.hpp"
+#include "../card/hook.h"
 #include <ps5/kernel.h>
 #include <ps5/mdbg.h>
 #include <sys/mman.h>
@@ -233,17 +233,17 @@ bool Host::start(std::string& info, bool entry) {
         usleep(100000);
     }
     unlink(claim);
+    // A second time in one run left the console standing still, on 14.42 and each time it was tried. A new start of ytune5.elf has never done that.
+    if (once) { info += "; the menus started anew: load ytune5.elf again"; return false; }
+    once = true;
     request.token += 1; // an idle worker that wakes up late must not share the token with the new one
     request.fresh = 1;
     if (!write_file(dir, "request.bin", request) || !write_file(dir, "heartbeat.bin", Heartbeat{request.token, now_ms()})) {
         info += "; cannot write to " + std::string(dir);
         return false;
     }
-    const auto loaded = common_fps::ps5::inject_shellui_stable(pid, worker_blob, worker_blob_size);
-    logf("SHELL loader mapped=%u thread=%u detached=%u auth_restored=%u missing=%u first=%s", loaded.elf_loaded,
-         loaded.pthread_create_ok, loaded.detached, loaded.auth_restored, loaded.imports_unresolved,
-         loaded.first_unresolved ? loaded.first_unresolved : "");
-    if (!loaded.elf_loaded || !loaded.pthread_create_ok || loaded.imports_unresolved) { info += "; the audio worker could not be started"; return false; }
+    const int loaded = card_load(pid, worker_blob, worker_blob_size, [](const char* line) { logf("SHELL %s", line); });
+    if (loaded <= 0) { info += loaded ? "; the menus had to start anew" : "; the audio worker could not be started"; return false; }
     // Wait for the worker to say it's there.
     for (int i = 0; i < 30; ++i) {
         Status s;

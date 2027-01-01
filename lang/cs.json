@@ -86,5 +86,6 @@
 "gameAdd": "Přidat aplikaci",
 "gameGone": "Odebrat aplikaci",
 "gameSwap": "Po prvním otevření ikona v části Média zmizí.",
-"gameBack": "Ikona v části Média se vrátí a tato aplikace se zavře."
+"gameBack": "Ikona v části Média se vrátí a tato aplikace se zavře.",
+"again": "Nabídky PS5 se restartovaly. Pošlete ytune5.elf znovu, aby se zvuk vrátil."
 }

@@ -24,7 +24,7 @@ void ShellOut::look(int pid, bool settled) {            // from the one thread t
     if (pid <= 0 || !settled || tried_ == pid) return;
     const int lock = card_lock(); if (lock < 0) return;    // (it is tried again)
     tried_ = pid; std::string info; struct stat s; const bool entry = stat("/data/ytune5/entry", &s) == 0; const bool ok = host_.start(info, entry); card_unlock(lock);
-    std::lock_guard l(m_); usable_ = ok; lost_ = false; pid_ = pid; started_ = false; info_ = info; presses_ = 0; logLine("sound: %s (%s)", ok ? "ready" : "FAILED", info.c_str()); when_ = clockNow();
+    std::lock_guard l(m_); again_ = lost_ && !ok; usable_ = ok; lost_ = false; pid_ = pid; started_ = false; info_ = info; presses_ = 0; logLine("sound: %s (%s)", ok ? "ready" : "FAILED", info.c_str()); when_ = clockNow();
 }
 void ShellOut::drop() { if (fd_ >= 0) ::close(fd_); fd_ = -1; level_ = 0; at_ = clockNow(); }
 double ShellOut::level() { const double t = clockNow(); level_ = std::max(0., level_ - (t - at_) * 48000); at_ = t; return level_; }

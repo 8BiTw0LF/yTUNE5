@@ -14,7 +14,7 @@ yTUNE5 then lies in the repository list under **Media**.
 <p align="center"><img src="docs/app.jpg" width="860" alt="The app: shelves of playlists and albums, and what plays at the bottom"></p>
 <p align="center"><img src="docs/card.jpg" height="300" alt="yTUNE5 in the PS5's own music card, with a song playing and its shelves on the left"> <img src="docs/small.jpg" height="300" alt="The small player in the Control Center"> <img src="docs/phone.jpg" height="300" alt="The same app on a phone"></p>
 
-> **Works on a PS5 Pro with firmware 14.42** (0.1.1): the app, the sound, the music card, the small player and the page on a phone. Other firmwares have not been tried: the parts it is built on are
+> **Works on a PS5 Pro with firmware 14.42** (0.1.6): the app, the sound, the music card, the small player and the page on a phone. Other firmwares have not been tried: the parts it is built on are
 > confirmed by others from 9.20 (the card's hook) and on 14.40 (the sound).
 
 ## What it does
@@ -26,7 +26,7 @@ yTUNE5 then lies in the repository list under **Media**.
 - **In your language:** everything follows the language the PS5 is set to. There are [27 translations](lang), which cover the console's 30 choices; other languages get English. A better word is welcome.
 - **Goes on** with music like the last song when the queue ends (can be turned off).
 
-You do not need the Spotify app. yTUNE5 takes Spotify's place in the card, so it cannot run together with ps5-spotify-card: that one is asked to stop.
+You need neither the Spotify app nor Apple Music. yTUNE5 takes Apple Music's place in Sony's card, and Spotify's stays free: it should be able to run beside ps5-spotify-card, but that has not been tried on a console yet. Load the other one first and yTUNE5 last. If something else restarts the PS5's menus afterwards, load yTUNE5 again to get the sound back.
 
 ## Start
 1. Save and close your game: the menus start anew once.

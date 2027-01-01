@@ -53,6 +53,9 @@ def sabr(body, vid):
     q = fields(body); st = fields(q[1][0]); tag = 251 if st[40][0] == 1 else 248; when = st[28][0]; head, all = pieces[tag]; end = SECONDS*1000; assert q[5][0] == b'config' and q[19]; o = b''; have = fields(q[3][0])[5][0] if 3 in q else -1
     if vid == 'pieces00002' and 'go' not in state['refused']: state['refused'].add('go'); return part(43, raw(1, f'{here}/videoplayback/other?v={vid}'.encode()))         # another server first
     if vid == 'proof000001': return part(58, num(1, 3)+num(2, 1))
+    if vid.startswith(('wall', 'dryup')):                # without proof: a while, and then it only waits
+        o = part(58, num(1, 2)+num(2, 1))
+        if when > 7000: state['refused'].add(vid); return o+part(35, num(4, 9000))
     if vid.startswith('soon'):                           # gives it for some seconds, and then wants proof
         o = part(58, num(1, 2)+num(2, 1))
         if when > 9000: return part(58, num(1, 3)+num(2, 1))
@@ -98,7 +101,7 @@ def player(q, name, mine):
     if v == 'later000001': return {'playabilityStatus': {'status': 'LIVE_STREAM_OFFLINE', 'reason': 'Premieres in 2 hours'}, 'videoDetails': video}
     if v in ('live0000002', 'live0000003'): return {**ok, 'videoDetails': {**video, 'isLive': True}, 'streamingData': {'hlsManifestUrl': f'{here}/live/apart{v[-1]}.m3u8'}}
     if v == 'live0000001': return {**ok, 'videoDetails': {**video, 'isLive': True}, 'streamingData': {'hlsManifestUrl': f'{here}/live/master.m3u8'}}
-    if v.startswith(('pieces', 'proof', 'soon')) or (mine and v == 'member00001'): return {**ok, **words, 'streamingData': {**({'hlsManifestUrl': f'{here}/vod/master3.m3u8'} if v == 'soon0000001' and name != 'TVHTML5' else {}), 'serverAbrStreamingUrl': f'{here}/videoplayback?v={v}&rn=7', 'adaptiveFormats': [f(248, 'video/webm; codecs="vp9"', width=640, height=360, fps=30), f(251, 'audio/webm; codecs="opus"')]}, 'playerConfig': {'mediaCommonConfig': {'mediaUstreamerRequestConfig': {'videoPlaybackUstreamerConfig': base64.urlsafe_b64encode(b'config').decode().rstrip('=')}}}}
+    if v.startswith(('pieces', 'proof', 'soon')) or (v == 'wall0000001' and not (name == 'VISIONOS' and q['context']['client'].get('visitorData') == 'WATCH0')) or (v == 'dryup000001' and v not in state['refused']) or (mine and v == 'member00001'): return {**ok, **words, 'streamingData': {**({'hlsManifestUrl': f'{here}/vod/master3.m3u8'} if v == 'soon0000001' and name != 'TVHTML5' else {}), 'serverAbrStreamingUrl': f'{here}/videoplayback?v={v}&rn=7', 'adaptiveFormats': [f(248, 'video/webm; codecs="vp9"', width=640, height=360, fps=30), f(251, 'audio/webm; codecs="opus"')]}, 'playerConfig': {'mediaCommonConfig': {'mediaUstreamerRequestConfig': {'videoPlaybackUstreamerConfig': base64.urlsafe_b64encode(b'config').decode().rstrip('=')}}}}
     if v.startswith('parts') and name != 'TVHTML5': return {**ok, 'streamingData': {'hlsManifestUrl': f'{here}/vod/master{v[-1]}.m3u8', 'adaptiveFormats': [f(248, 'video/webm; codecs="vp9"', width=640, height=360, fps=30, url=url('v.webm'), contentLength=size('v.webm')), *sound]}}
     if name == 'TVHTML5': return {**ok, 'streamingData': {'adaptiveFormats': [f(248, 'video/webm; codecs="vp9"', width=640, height=360, fps=30, signatureCipher='s=1'), *[{**x, 'url': x['url']+'&n=abc'} for x in sound]]}}       # locked, and no other way: the next client
     return {**ok, **words, 'streamingData': {'adaptiveFormats': [f(248, 'video/webm; codecs="vp9"', width=640, height=360, fps=30, url=url('v.webm'), contentLength=size('v.webm')), f(134, 'video/mp4; codecs="avc1"', width=320, height=180, fps=30, url=url('small.mp4'), contentLength=size('small.mp4')), *sound]}}
@@ -151,6 +154,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path); p = u.path; q = parse_qs(u.query)
         if p == '/tv': return self.send(200, '<html><script id="base-js" src="/s/_/ytlr/dg=0/m=base.js"></script><script>{"INNERTUBE_CLIENT_VERSION":"7.20261220.10.00","VISITOR_DATA":"VIS\\u003d","PLAYER_JS_URL":"\\/s\\/player\\/abc\\/base.js"}</script>', 'text/html')
+        if p == '/watch': state['guests'] = state.get('guests', 0)+1; log.write('watch\n'); return self.send(200, '<script>{"INNERTUBE_CONTEXT":{"client":{"visitorData":"WATCH%d"}}}</script>' % (state['guests'] % 2), 'text/html')
         if p == '/s/player/abc/base.js': return self.send(200, 'var a={signatureTimestamp:20451,b:1}')
         if p == '/s/_/ytlr/dg=0/m=base.js': return self.send(200, 'x;var n={clientId:"no.example",vb:"x"};load("\\/s\\/_\\/ytlr\\/none\\/m=other.js")')      # (the loader does not say it; the app beside it does)
         if p == '/s/_/ytlr/exm=base/ed=1/m=main.js': return self.send(200, "x;var c={ clientId : '861-abc.apps.googleusercontent.com', vb:\"theSecret\"};")

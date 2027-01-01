@@ -5,6 +5,7 @@
  */
 #include <errno.h>
 #include <machine/reg.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -45,6 +46,23 @@ static void say(const char *fmt, ...) {
     if (g_log) g_log(line);
 }
 static void toast(const char *msg) { if (g_toast) g_toast(msg); }
+
+/* ---- the guard ---- */
+
+static volatile pid_t g_held;
+static volatile int64_t g_held_since;
+void card_guard(int pid) { g_held_since = remote_ms(); g_held = pid; }
+static void *guard(void *none) {
+    for (;;) {
+        usleep(250000);
+        pid_t pid = g_held;
+        if (!pid || remote_ms() - g_held_since < 9000) continue;
+        g_held = 0;
+        say("SceShellUI stood still for too long and is started anew");
+        remote_end(pid);
+    }
+    return none;
+}
 
 /* ---- process access ---- */
 
@@ -172,6 +190,8 @@ static uintptr_t find_slot(pid_t pid, uintptr_t base) {
 
 /* ---- install ---- */
 
+static struct { pid_t pid; uintptr_t at; } g_kept; /* memory for the script from a try that got no further */
+
 /* Returns 1 when newly hooked, 0 when only the script was refreshed, -1 on failure,
  * -2 when the library is not ready or no memory could be reserved: nothing was changed, so it can be tried again. */
 static int install_attached(struct remote *t, uintptr_t gadget) {
@@ -186,8 +206,9 @@ static int install_attached(struct remote *t, uintptr_t gadget) {
     /* Found before but not now: the library was loaded a moment ago and is not filled in yet. */
     if (!slot || rd(pid, slot, &cur, 8) || !cur) return known ? -2 : -1;
 
-    uintptr_t script = remote_mmap(t, gadget, SCRIPT_CAP);
+    uintptr_t script = g_kept.pid == pid ? g_kept.at : remote_mmap(t, gadget, SCRIPT_CAP);
     int bad = script && wr(pid, script, card_js, n + 1);
+    g_kept.pid = 0;
     if (!script) { say("no memory for the script: %s (%d)", t->why, t->err); return -2; }
     if (bad) { say("cannot place the script"); return -1; }
 
@@ -201,7 +222,7 @@ static int install_attached(struct remote *t, uintptr_t gadget) {
     }
 
     uintptr_t cave = remote_mmap(t, gadget, CAVE_SIZE);
-    if (!cave) { say("no memory for the cave: %s (%d)", t->why, t->err); return -2; }
+    if (!cave) { say("no memory for the cave: %s (%d)", t->why, t->err); g_kept.pid = pid; g_kept.at = script; return -2; }
     uint8_t *img = calloc(1, CAVE_SIZE);
     if (!img) return -1;
     memcpy(img, cave_bin, sizeof(cave_bin));
@@ -239,13 +260,17 @@ static int install_once(pid_t pid) {
     for (int i = 0; gadget && i < 30 && find_pid("SceShellUI") == pid; i++) {
         struct remote t;
         int64_t before = remote_ms(), stopped;
-        if (!remote_attach(&t, pid)) {
+        card_guard(pid);
+        int no = remote_attach(&t, pid);
+        if (!no) {
             stopped = remote_ms();
             rc = install_attached(&t, gadget);
             if (remote_detach(&t)) { say("detach failed: %s (%d)", t.why, t.err); rc = -1; }
+            card_guard(0);
             say("stopping took %ld ms, held for %ld ms, %d signals passed on", (long)(stopped - before), (long)(remote_ms() - stopped), t.passed);
             break;
         }
+        card_guard(0);
         if (strcmp(t.why, "attach")) { say("cannot stop SceShellUI: %s (%d)", t.why, t.err); break; }
         usleep(150000);
     }
@@ -278,6 +303,8 @@ void card_unlock(int lock) { shellui_coord_attach_unlock(lock); }
 void card_run(void (*log)(const char *), void (*message)(const char *), void (*tell)(int), void (*every)(int pid, int settled)) {
     g_log = log;
     g_toast = message;
+    pthread_t watch;
+    if (!pthread_create(&watch, NULL, guard, NULL)) pthread_detach(watch);
     pid_t pid = find_pid("SceShellUI");
     int rc = pid > 0 && hermes_ready(pid) ? install(pid) : -1, on = rc >= 0;
     if (!on) tell(CARD_FAILED);

@@ -124,7 +124,7 @@ bool Pieces::answer(std::string_view body) {
 }
 
 bool Pieces::fill() {
-    chunks_.clear(); chunk_ = 0;
+    chunks_.clear(); chunk_ = 0; int dry = 0;
     for (int i = 0; i < 6 && !stop_; ++i) {
         if (ended_) return true;
         net::Request r; r.url = counted(url_, asked_++); r.post = true; r.body = question(); r.headers = { "Content-Type: application/x-protobuf", "Accept: application/vnd.yt-ump", "User-Agent: " + track_.agent }; r.seconds = 20; r.stop = &stop_; r.line = &line_;
@@ -133,9 +133,10 @@ bool Pieces::fill() {
         if (!a.ok()) { refused_ = a.status >= 400 && a.status < 500; error_ = a.status ? "YouTube answered " + std::to_string(a.status) : a.error; logLine("tube: %s: %s", sound_ ? "sound" : "picture", error_.c_str()); return false; }
         moved_ = false; body_ = std::move(a.body); if (!answer(body_)) { chunks_.clear(); logLine("tube: %s: %s", sound_ ? "sound" : "picture", error_.c_str()); return false; }
         if (!chunks_.empty()) return true;
+        if (unsure_ && !ended_ && !moved_) { if (++dry == 2) break; wait_ = std::min<uint64_t>(wait_, 1000); }        // without proof YouTube gives a minute, and then only says that it waits for it
         if (!ended_ && !moved_) for (uint64_t w = std::clamp<uint64_t>(wait_, 100, 5000); w && !stop_;) { const uint64_t n = std::min<uint64_t>(w, 50); std::this_thread::sleep_for(std::chrono::milliseconds(n)); w -= n; }
     }
-    if (!stop_) { error_ = "YouTube sends nothing"; refused_ = unsure_.load(); }
+    if (!stop_) { error_ = "YouTube sends nothing"; refused_ = unsure_.load(); logLine("tube: %s: nothing more after %.0f s%s", sound_ ? "sound" : "picture", double(next_) / 1000, unsure_ ? ", it wants proof" : ""); }
     return false;
 }
 bool Pieces::begin(double at, std::string &error) {

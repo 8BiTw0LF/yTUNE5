@@ -133,6 +133,13 @@ void YouTube::about(net::Line &line, bool mine) {
     logLine("tube: the TV page: %d, version %s, player %d%s", page.status, k.version.empty() ? "unknown" : k.version.c_str(), k.stamp, k.visitor.empty() ? ", no visitor" : ""); std::lock_guard l(m_); known_[mine] = k;
 }
 
+std::string YouTube::visitor(int voice, const std::string &video, net::Line &line) {
+    net::Request r; r.url = root() + "/watch?v=" + video + "&bpctr=9999999999&has_verified=1"; r.headers = { "Accept: text/html,*/*", "Accept-Language: en-us,en;q=0.5", "Sec-Fetch-Mode: navigate", std::string("User-Agent: ") + kVoices[voice].agent, "Cookie: SOCS=CAI" }; r.seconds = 12; r.stop = &quit_; r.line = &line;
+    const net::Reply page = net::fetch(r); std::string found; if (page.ok()) for (const char *key : { "\"visitorData\"", "\"VISITOR_DATA\"" }) if (const std::string v = after(page.body, key); !v.empty() && v.find_first_of(" \r\n\\") == std::string::npos) { found = v; break; }
+    if (found.empty()) logLine("tube: no visitor on the video's page: %d", page.status);
+    return found;
+}
+
 // ---- signing in, as a television does it
 
 std::string YouTube::token() {

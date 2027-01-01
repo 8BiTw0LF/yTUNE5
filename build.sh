@@ -17,11 +17,10 @@ if [[ $which == ps5 ]]; then
     if readelf -rW "$o/cave.o" | grep -E 'GOTPCREL|PLT32|R_X86_64_(32|32S|64)\b'; then echo "cave.c refers to something outside itself"; exit 1; fi
     ld=$(command -v ld.lld-18 || command -v ld.lld); "$ld" -T card/cave.ld -nostdlib "$o/cave.o" -o "$o/cave.elf"; "$b/prospero-objcopy" -O binary "$o/cave.elf" "$o/cave.bin"; python3 tools/embed.py "$o" cave
     # 2. the helper that plays the sound there
-    build=-DWORKER_BUILD=0x$(cat shell/{worker.cpp,protocol.hpp,places.hpp} | sha256sum | cut -c1-16)ULL; sh=(-std=c++20 -Os -fPIC -fno-exceptions -fno-rtti -fno-threadsafe-statics -Ivendor/shellui-loader -Ishell "$build" -Wall)
+    build=-DWORKER_BUILD=0x$(cat shell/{worker.cpp,protocol.hpp,places.hpp} | sha256sum | cut -c1-16)ULL; sh=(-std=c++20 -Os -fPIC -fno-exceptions -fno-rtti -fno-threadsafe-statics -Ishell "$build" -Wall)
     "$b/prospero-clang++" "${sh[@]}" -O2 -Wframe-larger-than=16384 -shared -Wl,-e,elf_main -Wl,-Bsymbolic -Wl,--hash-style=sysv shell/worker.cpp -lkernel_sys -lSceLibcInternal -o "$o/worker.elf"; python3 tools/embed.py "$o" worker
-    for s in shell/host.cpp vendor/shellui-loader/{stable_shellui_injector,remote_call}.cpp; do t=$o/$(basename "$s" .cpp).o; objects+=("$t"); bg "$b/prospero-clang++" "${sh[@]}" -c "$s" -o "$t"; done
-    for s in vendor/shellui-loader/{pt,stable_elfldr_bridge}.c; do t=$o/$(basename "$s" .c).o; objects+=("$t"); bg "$b/prospero-clang" -O2 -fPIC -Wno-sign-compare -Ivendor/shellui-loader -c "$s" -o "$t"; done
-    bg "${cc[@]}" -Wall -Wextra -Werror -I"$o" -c card/hook.c -o "$o/hook.o"; bg "${cc[@]}" -c "$o/worker_blob.c" -o "$o/worker_blob.o"; bg "${cc[@]}" -c vendor/veyamux/installer/dns_packet.c -o "$o/dns.o"; objects+=("$o"/{hook,worker_blob,dns}.o); sources+=(src/out_ps5.cpp); inc+=("$build")
+    bg "$b/prospero-clang++" "${sh[@]}" -c shell/host.cpp -o "$o/host.o"; bg "${cc[@]}" -Wall -Wextra -Werror -c card/load.c -o "$o/load.o"
+    bg "${cc[@]}" -Wall -Wextra -Werror -I"$o" -c card/hook.c -o "$o/hook.o"; bg "${cc[@]}" -c "$o/worker_blob.c" -o "$o/worker_blob.o"; bg "${cc[@]}" -c vendor/veyamux/installer/dns_packet.c -o "$o/dns.o"; objects+=("$o"/{hook,load,host,worker_blob,dns}.o); sources+=(src/out_ps5.cpp); inc+=("$build")
 else cxx=(g++ -std=c++20 -O1 -g -DPS5_HOST_REFERENCE ${SANITIZE:+-fsanitize=$SANITIZE}); cc=(gcc -O1); fi
 for s in "${sources[@]}"; do t=$o/$(basename "$s" .cpp).o; objects+=("$t"); bg "${cxx[@]}" "${inc[@]}" -c "$s" -o "$t"; done
 bg "${cc[@]}" -c "$o/files.gen.S" -o "$o/files.o"; objects+=("$o/files.o")

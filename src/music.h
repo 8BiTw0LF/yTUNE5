@@ -45,6 +45,7 @@ public:
 private:
     std::string remix(const char *what, const std::string &fields, int &status);
     std::string tv(const std::string &fields, int &status) { return ask(0, "browse", fields, status, true); }
+    std::string visitor_;                              // whom YouTube gave whole files to, as VISIONOS
     std::set<std::string> liked_; std::mutex likedM_;
 };
 

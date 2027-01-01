@@ -86,5 +86,6 @@
 "gameAdd": "Alkalmazás hozzáadása",
 "gameGone": "Alkalmazás eltávolítása",
 "gameSwap": "Az első megnyitáskor eltűnik a Média alatti ikon.",
-"gameBack": "A Média alatti ikon visszatér, ez az alkalmazás pedig bezárul."
+"gameBack": "A Média alatti ikon visszatér, ez az alkalmazás pedig bezárul.",
+"again": "A PS5 menüi újraindultak. Küldd el újra az ytune5.elf fájlt, hogy visszatérjen a hang."
 }

@@ -66,18 +66,14 @@ static void tell(int what) {
     static time_t ready = 0; if (what == CARD_READY) ready = time(nullptr); else if (what == CARD_CRASHED && told && ready && time(nullptr) - ready < 180) { logLine("card: the menus went down soon after the sound came in"); unlink("/data/ytune5/entry"); }
 }
 static void every(int pid, int settled) {
-    out->look(pid, settled != 0); if (told || !settled || !pid) return;
+    static bool gone = false; out->look(pid, settled != 0); if (out->gone() != gone && (gone = !gone)) music::console::say(named("again"));       // another payload started the menus anew
+    if (told || !settled || !pid) return;
     told = true; if (!out->ready()) music::console::say(named("noSound"));
     std::thread([on = cardOn] {                        // (adding a tile can take a while, and the card is looked after here)
         std::string why; if (!music::console::keepTile(music::kPort, why)) music::console::say(named("noTile") + " " + why);
         music::game::keep(); music::game::refresh(); const std::string text = music::speak::say(on ? "ready" : "readyApp", api->address(), api->key());
         if (!music::console::offer("yTUNE5", text, music::kPort)) music::console::say("yTUNE5: " + text);
     }).detach();
-}
-static void spotifyLeaves() {                          // Spotify's card stands in the same place: it is asked to stop, in the way it knows
-    struct stat s; if (stat("/data/spotify-card/running", &s) != 0) return;
-    std::ifstream f("/data/spotify-card/running"); long pid = 0; f >> pid; if (pid <= 1 || kill(pid_t(pid), 0) != 0) return;
-    logLine("card: the Spotify card is asked to stop"); std::ofstream("/data/spotify-card/stop").flush(); for (int i = 0; i < 50 && kill(pid_t(pid), 0) == 0; ++i) usleep(200000); unlink("/data/spotify-card/stop");
 }
 #endif
 
@@ -113,7 +109,7 @@ int main() {
     music::game::keep(); music::game::refresh();
 #endif
 #if !defined(PS5_HOST_REFERENCE)
-    api = &interface; std::thread([] { spotifyLeaves(); card_run(hookSays, hookShows, tell, every); }).detach();
+    api = &interface; std::thread([] { card_run(hookSays, hookShows, tell, every); }).detach();
 #endif
     music::web::serve(door, [](const music::web::Ask &q) { return interface.answer(q); });
     return 3;

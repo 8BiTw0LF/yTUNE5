@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <memory>
 #include <sys/stat.h>
 
 #include "../vendor/veyamux/app/media/hls.h"
@@ -240,47 +241,58 @@ bool Service::saved(const std::string &id) { std::lock_guard g(likedM_); return 
 
 // ---- a song's sound
 
-void Service::broke(int voice) { if (voice < 0 || voice > 4) return; std::lock_guard l(m_); shut_[voice] = clockNow() + 600; logLine("music: %s's sound stopped coming", kVoices[voice].tag); }
+void Service::broke(int voice) { if (voice < 0 || voice > 4) return; std::lock_guard l(m_); shut_[voice] = clockNow() + 600; if (voice == Vision) visitor_.clear(); logLine("music: %s's sound stopped coming", kVoices[voice].tag); }
 
 Sound Service::sound(const std::string &id, double from) {
     Sound out; out.why = speak::say("ytCannot"); if (!isSong(id)) return out;
-    bool in; int last; { std::lock_guard l(m_); in = !refresh_.empty(); last = lastVoice_; } net::Line lines[2], file; lines[1].cookies = true; Sound spare; std::vector<int> failed; std::string reason;
+    bool in; { std::lock_guard l(m_); in = !refresh_.empty(); } net::Line lines[2], file; lines[1].cookies = true; Sound spare; std::vector<int> failed; std::string reason;
     // Yes to a question is not yes to its sound: a voice counts only when the first of it comes
     const auto comes = [&](const std::string &url, const std::vector<std::string> &as, int64_t start, int64_t count) { net::Request r; r.url = url; r.headers = as; r.headers.push_back("Range: bytes=" + std::to_string(start) + "-" + std::to_string(start + count - 1)); r.stop = &quit_; r.line = &file; r.seconds = 10; const int s = net::fetch(r).status; return s == 206 || s == 200; };
     const auto whole = [&](const vey::tube::Format &f, const std::vector<std::string> &as) { return comes(f.url, as, 0, std::min<int64_t>(f.size, 256 << 10)) && (f.size < 1 << 20 || comes(f.url, as, f.size / 2, 64 << 10)); };      // (a few bytes come even when the rest does not)
     const auto done = [&](Sound s, int voice) { std::lock_guard l(m_); for (const int f : failed) shut_[f] = clockNow() + 600; lastVoice_ = voice; s.voice = voice; s.why.clear(); logLine("music: %s, as %s", s.kind.c_str(), kVoices[voice].tag); return s; };
-    static const int order[5] = { Tv, Vision, OldTv, Web, Phone };
+    // VISIONOS gives whole files, but not to every visitor: some get pieces, and those end after a minute. So a new visitor asks once more, and then
+    // the television's. The others give pieces at best
+    static const int order[5] = { Vision, Tv, OldTv, Web, Phone }; int guest = 0; std::unique_ptr<net::Line> own;
     std::vector<int> later; bool stop = false;         // (those that refused a short while ago are asked last)
-    for (size_t k = 0; !stop && !quit_ && k < 5 + (spare.stream ? 0 : later.size()); ++k) {
-        const int voice = k >= 5 ? later[k - 5] : in ? order[k] : order[(int(k) + last) % 5]; const bool mine = in && (voice == Tv || voice == OldTv);
+    for (size_t k = 0; !stop && !quit_ && k < 5 + later.size(); ++k) {
+        const int voice = k >= 5 ? later[k - 5] : order[k]; const bool mine = in && (voice == Tv || voice == OldTv);
+        if (k >= 5 && spare.stream && voice != Vision) continue;
         if (k < 5) { std::lock_guard l(m_); if (shut_[voice] > clockNow()) { later.push_back(voice); continue; } }
         about(lines[mine], mine); Known known; { std::lock_guard l(m_); known = known_[mine]; }
+        net::Line *line = &lines[mine]; std::string who = known.visitor;
+        if (voice == Vision && guest < 2) {
+            who.clear(); if (!guest) { std::lock_guard l(m_); who = visitor_; }
+            if (who.empty()) { own = std::make_unique<net::Line>(); own->cookies = true; line = own.get(); who = visitor(Vision, id, *own); if (who.empty()) { line = &lines[0]; who = known.visitor; guest = 2; } }
+        }
+        const auto another = [&] { if (voice != Vision || guest >= 2) return false; ++guest; --k; std::lock_guard l(m_); visitor_.clear(); return true; };
         std::string stamp; if ((known.stamp >= 10000 && known.stamp <= 99999) || (voice == Tv && known.stamp >= 10000000)) stamp = ",\"signatureTimestamp\":" + std::to_string(known.stamp);
         const std::string fields = "\"playbackContext\":{\"contentPlaybackContext\":{\"html5Preference\":\"HTML5_PREF_WANTS\",\"lactMilliseconds\":60000" + stamp + "},\"devicePlaybackCapabilities\":{\"supportsVp9Encoding\":true,\"supportXhr\":" + (voice == Tv || voice == OldTv ? "false" : "true") + "}},\"videoId\":" + text(id);
-        int status = 0; const vey::tube::Answer a = vey::tube::understand(ask(voice, "player", fields, status, mine, 12, known.visitor, &lines[mine]));
+        int status = 0; const vey::tube::Answer a = vey::tube::understand(ask(voice, "player", fields, status, mine, 12, who, line));
         if (status == 0) { out.why = speak::say("ytAway"); continue; }
         if (!a.visitor.empty()) { std::lock_guard l(m_); if (known_[mine].visitor.empty()) known_[mine].visitor = a.visitor; }
         if (a.status != "OK") {
             logLine("music: as %s: %s", kVoices[voice].tag, a.status.c_str()); if (!a.reason.empty()) reason = a.reason;
+            if (a.status == "LOGIN_REQUIRED" && another()) continue;
             if (a.status == "LOGIN_REQUIRED" || a.status == "AGE_CHECK_REQUIRED" || a.status == "AGE_VERIFICATION_REQUIRED" || a.status == "CONTENT_CHECK_REQUIRED") { if (in && !mine) continue; if (!in) out.why = speak::say("ytSignIn"); stop = true; }      // (YouTube wants to know who is listening: that is for the user to answer)
             continue;
         }
         if (a.id != id) continue;
         Sound s; s.length = a.live ? 0 : a.length; s.title = a.title; s.artist = a.channel; s.live = a.live; const std::vector<std::string> as = { std::string("User-Agent: ") + kVoices[voice].agent };
-        if ((a.live || !spare.stream) && !a.hls.empty()) {        // a broadcast, or the last way out: its smallest picture, as the sound often lies in it
+        if ((a.live || (!spare.stream && voice != Vision)) && !a.hls.empty()) {        // a broadcast, or the last way out: its smallest picture, as the sound often lies in it
             net::Request r; r.url = a.hls; r.headers = as; r.stop = &quit_; r.seconds = 10; const net::Reply m = net::fetch(r); const auto c = vey::Hls::choices(m.body, a.hls, 240);
             if (!c.empty()) { s.stream = std::make_shared<vey::Hls>(c[0].sound.empty() ? c[0].url : c[0].sound, as, !a.live); s.kind = a.live ? "a broadcast" : "in parts"; if (a.live) return done(s, voice); s.voice = voice; spare = s; }
         }
         if (a.live) continue;
         const vey::tube::Format *best = nullptr, *any = nullptr; const auto worth = [](const vey::tube::Format &f) { return (f.first ? 1 << 24 : 0) + (f.kind == "opus" ? f.bits * 5 / 4 : f.bits); };
         for (const auto &f : a.formats) if ((f.kind == "opus" || f.kind == "aac") && !f.dubbed) { if (!f.url.empty() && !f.locked && f.size > 0 && (!best || worth(f) > worth(*best))) best = &f; if (f.tag > 0 && (!any || worth(f) > worth(*any))) any = &f; }
-        if (best && whole(*best, as)) { s.stream = std::make_shared<vey::WebFile>(best->url, as, 1 << 20, size_t(12) << 20); s.kind = best->kind; return done(s, voice); }
+        if (best && whole(*best, as)) { s.stream = std::make_shared<vey::WebFile>(best->url, as, 1 << 20, size_t(12) << 20); s.kind = best->kind; if (voice == Vision) { std::lock_guard l(m_); visitor_ = who; shut_[Vision] = 0; } return done(s, voice); }
+        if (another()) { logLine("music: VISIONOS gives no whole file; it is asked as somebody else"); continue; }
         if (const std::string config = vey::sabr::bytes(a.config); any && !config.empty() && vey::sabr::google(a.sabr)) {
             const vey::tube::Format *p = nullptr; for (const auto &f : a.formats) if ((f.kind == "vp9" || f.kind == "h264") && f.height > 0 && (!p || f.height < p->height)) p = &f;       // (it wants to hear of a picture, too; none is asked for)
             vey::sabr::Track t; t.url = a.sabr; t.agent = kVoices[voice].agent; t.config = config; t.video = a.id; t.version = voice == Tv && !known.version.empty() ? known.version : kVoices[voice].version; t.client = unsigned(std::atoi(kVoices[voice].number));
             t.sound = vey::sabr::format(unsigned(any->tag), any->modified, any->tags); t.soundTag = unsigned(any->tag); t.soundBitrate = unsigned(std::max(1, any->bits)); if (p) { t.picture = vey::sabr::format(unsigned(p->tag), p->modified, p->tags); t.pictureTag = unsigned(p->tag); t.bitrate = unsigned(std::max(1, p->bits)); t.height = unsigned(p->height); }
             auto pieces = std::make_shared<vey::sabr::Pieces>(t, true); std::string no;
-            if (pieces->begin(std::max(0., from), no)) { s.stream = pieces; s.kind = any->kind + " in pieces"; if (!pieces->unsure()) return done(s, voice); if (!spare.stream || spare.kind == "in parts") { s.voice = voice; spare = s; } continue; }
+            if (pieces->begin(std::max(0., from), no)) { s.stream = pieces; s.kind = any->kind + " in pieces"; if (voice == Vision) failed.push_back(voice); else if (!pieces->unsure() && std::find(later.begin(), later.end(), int(Vision)) == later.end()) return done(s, voice); if (!spare.stream || spare.kind == "in parts") { s.voice = voice; spare = s; } continue; }
         } else if (!best) { logLine("music: as %s: nothing to play in %zu formats", kVoices[voice].tag, a.formats.size()); continue; }
         logLine("music: %s's sound does not come; another way is tried", kVoices[voice].tag); out.why = speak::say("ytRefused"); failed.push_back(voice);
     }
